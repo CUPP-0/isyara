@@ -238,9 +238,9 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.5 | 0.75 | 1>(1);
-  const [viewMode, setViewMode] = useState<'3d' | 'video'>('3d');
+  const [viewMode, setViewMode] = useState<'3d' | 'video'>(videoUrl ? 'video' : '3d');
 
-  const isPlayingRef = useRef(isPlaying);
+  useEffect(() => {\n    setViewMode(videoUrl ? 'video' : '3d');\n  }, [videoUrl]);\n\n  const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(speed);
   const phaseRef = useRef(0);
   const resetCameraFnRef = useRef<(() => void) | null>(null);
@@ -579,7 +579,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
     };
   }, [hasValidDemonstration, gesturePreset, assetUrl, viewMode, height]);
 
-  if (!hasValidDemonstration) {
+  if (!hasValidDemonstration && !(videoUrl && viewMode === 'video')) {
     return (
       <div
         style={{ minHeight: `${height}px` }}
@@ -609,7 +609,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white border-b border-[#E2ECF9] text-xs">
         <div className="flex items-center gap-2 text-[#0F2342] font-semibold">
           <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-          <span>Demonstrasi BISINDO Tervalidasi</span>
+          <span>{viewMode === 'video' ? 'Video Demonstrasi BISINDO' : 'Demonstrasi BISINDO Tervalidasi'}</span>
           {validatorName && (
             <>
               <span aria-hidden="true" className="text-[#94A3B8]">·</span>
@@ -617,7 +617,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
             </>
           )}
         </div>
-        {videoUrl && (
+        {videoUrl && hasValidDemonstration && (
           <button
             type="button"
             onClick={() => setViewMode((v) => (v === '3d' ? 'video' : '3d'))}
@@ -636,7 +636,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
             src={videoUrl}
             controls
             playsInline
-            className="max-h-full max-w-full"
+            className="h-full w-full object-contain"
           />
         </div>
       ) : (
