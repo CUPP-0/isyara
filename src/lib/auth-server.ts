@@ -155,11 +155,10 @@ export async function getOrCreateFirebaseUser(
         role: initialRole,
         avatarUrl: avatarUrl ?? null,
       })
-      .onConflictDoUpdate({
-        target: users.uid,
+      .onDuplicateKeyUpdate({
         set: { email: normalizedEmail, updatedAt: new Date() },
-      })
-      .returning();
+      });
+    const [inserted] = await db.select().from(users).where(eq(users.uid, uid));
     userRow = inserted;
   } else if (userRow.uid !== uid && userRow.uid.startsWith('local_')) {
     const [updated] = await db
@@ -169,8 +168,8 @@ export async function getOrCreateFirebaseUser(
         role: normalizedEmail === INITIAL_ADMIN_EMAIL ? 'admin' : userRow.role,
         updatedAt: new Date(),
       })
-      .where(eq(users.id, userRow.id))
-      .returning();
+      .where(eq(users.id, userRow.id));
+    const [updated] = await db.select().from(users).where(eq(users.id, userRow.id));
     userRow = updated;
   }
 

@@ -207,19 +207,26 @@ export async function purchaseShopItem(userId: number, itemId: number) {
       throw new Error('Kamu sudah memiliki item kosmetik ini.');
     }
 
-    const updatedStatsRows = await tx
+    const [statsBeforePurchase] = await tx
+      .select()
+      .from(userStats)
+      .where(eq(userStats.userId, userId));
+    if (!statsBeforePurchase || statsBeforePurchase.availableXp < item.priceXp) {
+      throw new Error('Saldo XP kamu belum mencukupi untuk membeli item ini.');
+    }
+
+    await tx
       .update(userStats)
       .set({
         availableXp: sql`${userStats.availableXp} - ${item.priceXp}`,
         totalXpSpent: sql`${userStats.totalXpSpent} + ${item.priceXp}`,
       })
-      .where(and(eq(userStats.userId, userId), sql`${userStats.availableXp} >= ${item.priceXp}`))
-      .returning();
+      .where(and(eq(userStats.userId, userId), sql`${userStats.availableXp} >= ${item.priceXp}`));
 
-    const updatedStats = updatedStatsRows[0];
-    if (!updatedStats) {
-      throw new Error('Saldo XP kamu belum mencukupi untuk membeli item ini.');
-    }
+    const [updatedStats] = await tx
+      .select()
+      .from(userStats)
+      .where(eq(userStats.userId, userId));
 
     const [inventoryRow] = await tx
       .insert(userInventory)
@@ -228,8 +235,12 @@ export async function purchaseShopItem(userId: number, itemId: number) {
         itemId: item.id,
         purchasePriceXp: item.priceXp,
         source: 'purchase',
-      })
-      .returning();
+      });
+
+    const [inventoryRow] = await tx
+      .select()
+      .from(userInventory)
+      .where(and(eq(userInventory.userId, userId), eq(userInventory.itemId, item.id)));
 
     await tx.insert(xpTransactions).values({
       userId,
@@ -389,8 +400,7 @@ export async function saveUserCustomization(userId: number, input: Customization
       badgeItemId: resolvedSlots.badgeItemId,
       updatedAt: new Date(),
     })
-    .onConflictDoUpdate({
-      target: userEquippedItems.userId,
+    .onDuplicateKeyUpdate({
       set: {
         avatarItemId: resolvedSlots.avatarItemId,
         frameItemId: resolvedSlots.frameItemId,
@@ -436,8 +446,7 @@ export async function saveUserCustomization(userId: number, input: Customization
         musicVolume,
         updatedAt: new Date(),
       })
-      .onConflictDoUpdate({
-        target: profileSettings.userId,
+      .onDuplicateKeyUpdate({
         set: {
           bio,
           isPublic,
