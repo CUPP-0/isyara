@@ -406,8 +406,7 @@ export async function completeLessonTransaction(params: {
               referenceId: String(ach.id),
               referenceKey: achRef,
             })
-            .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-            .returning();
+            .onDuplicateKeyUpdate({ set: { id: sql`id` } });
           if ((achTxResult as any).affectedRows > 0) {
             bonusXpTotal += ach.xpBonus;
             nextTodayXp += ach.xpBonus;
