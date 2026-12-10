@@ -21,9 +21,6 @@ export const createPool = () => {
       charset: 'utf8mb4',
       timezone: '+07:00',
     });
-    global._mysqlPool.on('error', (err) => {
-      console.error('Unexpected MySQL pool error:', err);
-    });
   }
   return global._mysqlPool;
 };
