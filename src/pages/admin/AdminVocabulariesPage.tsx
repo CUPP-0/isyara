@@ -93,7 +93,8 @@ export const AdminVocabulariesPage: React.FC = () => {
     setUploadStatus('Menyimpan aset animasi...');
 
     try {
-      const isVideo = /\\.(mp4|webm)(?:\\?.*)?$/i.test(uploadedUrl);
+      const cleanUrl = uploadedUrl.toLowerCase().split('?')[0];
+      const isVideo = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm');
       await apiFetch('/api/admin/animations', {
         method: 'POST',
         body: JSON.stringify({
