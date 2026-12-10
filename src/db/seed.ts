@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { count, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
   achievements,
@@ -81,7 +81,7 @@ async function runSeed(): Promise<void> {
           sortOrder: 6,
         },
       ])
-      .onConflictDoNothing()
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } })
       .returning();
 
     const allCats =
@@ -229,7 +229,7 @@ async function runSeed(): Promise<void> {
           validationNotes: 'Menunggu perekaman dan verifikasi penutur Tuli BISINDO.',
         },
       ])
-      .onConflictDoNothing()
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } })
       .returning();
 
     const allAnims =
@@ -558,8 +558,7 @@ async function runSeed(): Promise<void> {
       sortOrder: number;
       options: { label: string; value: string; isCorrect: boolean }[];
     }) => {
-      const [insertedQ] = await db
-        .insert(questions)
+      const [insertedQId] = await db.insert(questions)
         .values({
           lessonId: q.lessonId,
           vocabularyId: q.vocabularyId ?? null,
@@ -569,7 +568,8 @@ async function runSeed(): Promise<void> {
           correctAnswer: q.correctAnswer,
           sortOrder: q.sortOrder,
         })
-        .returning();
+        .$returningId();
+        const [insertedQ] = await db.select().from(questions).where(eq(questions.id, insertedQId.id));
 
       if (q.options.length > 0) {
         await db.insert(questionOptions).values(
@@ -989,7 +989,7 @@ async function runSeed(): Promise<void> {
           isActive: true,
         },
       ])
-      .onConflictDoNothing();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     // Achievements
     await db
@@ -1050,7 +1050,7 @@ async function runSeed(): Promise<void> {
           xpBonus: 50,
         },
       ])
-      .onConflictDoNothing();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     // Seed community demo learners for leaderboard (passwordHash null -> cannot be logged into)
     const demoLearners = [
@@ -1081,8 +1081,7 @@ async function runSeed(): Promise<void> {
     ];
 
     for (const learner of demoLearners) {
-      const [u] = await db
-        .insert(users)
+      const [uId] = await db.insert(users)
         .values({
           uid: learner.uid,
           email: learner.email,
@@ -1091,8 +1090,9 @@ async function runSeed(): Promise<void> {
           role: 'user',
           dailyGoalXp: 50,
         })
-        .onConflictDoNothing()
-        .returning();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } })
+        .$returningId();
+      const [u] = await db.select().from(users).where(eq(users.uid, learner.uid));
 
       if (u) {
         await db
@@ -1109,7 +1109,7 @@ async function runSeed(): Promise<void> {
             hearts: 5,
             maxHearts: 5,
           })
-          .onConflictDoNothing();
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
       }
     }
 
@@ -1595,7 +1595,7 @@ export async function ensureShopSeeded(): Promise<void> {
   ];
 
   for (const item of catalog) {
-    await db.insert(shopItems).values(item).onConflictDoNothing();
+    await db.insert(shopItems).values(item).onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 }
 
@@ -1615,7 +1615,7 @@ export async function ensureStarterCosmetics(userId: number): Promise<void> {
       purchasePriceXp: 0,
       source: 'starter',
     })
-    .onConflictDoNothing();
+    .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
   const equipped = await db
     .select()
@@ -1628,7 +1628,7 @@ export async function ensureStarterCosmetics(userId: number): Promise<void> {
         userId,
         avatarItemId: starter.id,
       })
-      .onConflictDoNothing();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 
   await db
@@ -1639,15 +1639,14 @@ export async function ensureStarterCosmetics(userId: number): Promise<void> {
       isPublic: true,
       musicVolume: 65,
     })
-    .onConflictDoNothing();
+    .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 }
 
 export async function ensureUserStats(userId: number) {
   const existing = await db.select().from(userStats).where(eq(userStats.userId, userId));
   await ensureStarterCosmetics(userId);
   if (existing[0]) return existing[0];
-  const [created] = await db
-    .insert(userStats)
+  await db.insert(userStats)
     .values({
       userId,
       totalXp: 0,
@@ -1660,8 +1659,9 @@ export async function ensureUserStats(userId: number) {
       hearts: 5,
       maxHearts: 5,
     })
-    .onConflictDoNothing()
-    .returning();
+    .onDuplicateKeyUpdate({ set: { id: sql`id` } })
+    .$returningId();
+   const [created] = await db.select().from(userStats).where(eq(userStats.userId, userId));
   if (created) return created;
   const fallback = await db.select().from(userStats).where(eq(userStats.userId, userId));
   return fallback[0];
