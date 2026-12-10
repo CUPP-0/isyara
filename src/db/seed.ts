@@ -41,7 +41,7 @@ async function runSeed(): Promise<void> {
       return;
     }
 
-    const insertedCategories = await db
+    await db
       .insert(categories)
       .values([
         {
@@ -86,7 +86,7 @@ async function runSeed(): Promise<void> {
     const allCats = await db.select().from(categories);
     const catBySlug = Object.fromEntries(allCats.map((c) => [c.slug, c.id]));
 
-    const animRecords = await db
+    await db
       .insert(animations)
       .values([
         {
@@ -1078,7 +1078,7 @@ async function runSeed(): Promise<void> {
     ];
 
     for (const learner of demoLearners) {
-      const [uId] = await db.insert(users)
+      await db.insert(users)
         .values({
           uid: learner.uid,
           email: learner.email,
@@ -1087,8 +1087,7 @@ async function runSeed(): Promise<void> {
           role: 'user',
           dailyGoalXp: 50,
         })
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-        .$returningId();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
       const [u] = await db.select().from(users).where(eq(users.uid, learner.uid));
 
       if (u) {
@@ -1656,9 +1655,8 @@ export async function ensureUserStats(userId: number) {
       hearts: 5,
       maxHearts: 5,
     })
-    .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-    .$returningId();
-   const [created] = await db.select().from(userStats).where(eq(userStats.userId, userId));
+    .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  const [created] = await db.select().from(userStats).where(eq(userStats.userId, userId));
   if (created) return created;
   const fallback = await db.select().from(userStats).where(eq(userStats.userId, userId));
   return fallback[0];

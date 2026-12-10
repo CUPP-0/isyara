@@ -3,7 +3,6 @@ import {
   index,
   int,
   mysqlTable,
-  text,
   timestamp,
   uniqueIndex,
   varchar,
