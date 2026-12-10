@@ -215,13 +215,17 @@ export async function purchaseShopItem(userId: number, itemId: number) {
       throw new Error('Saldo XP kamu belum mencukupi untuk membeli item ini.');
     }
 
-    await tx
+    const purchaseUpdate = await tx
       .update(userStats)
       .set({
         availableXp: sql`${userStats.availableXp} - ${item.priceXp}`,
         totalXpSpent: sql`${userStats.totalXpSpent} + ${item.priceXp}`,
       })
       .where(and(eq(userStats.userId, userId), sql`${userStats.availableXp} >= ${item.priceXp}`));
+
+    if ((purchaseUpdate as any).affectedRows === 0) {
+      throw new Error('Saldo XP kamu belum mencukupi untuk membeli item ini.');
+    }
 
     const [updatedStats] = await tx
       .select()
