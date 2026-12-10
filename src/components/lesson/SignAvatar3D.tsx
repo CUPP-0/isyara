@@ -236,6 +236,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
   height = 310,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.5 | 0.75 | 1>(1);
   const [viewMode, setViewMode] = useState<'3d' | 'video'>(videoUrl ? 'video' : '3d');
@@ -243,6 +244,23 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
   useEffect(() => {
     setViewMode(videoUrl ? 'video' : '3d');
   }, [videoUrl]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || viewMode !== 'video' || !videoUrl) return;
+    video.playbackRate = speed;
+    video.defaultPlaybackRate = speed;
+    video.muted = true;
+    const playVideo = () => {
+      video.playbackRate = speed;
+      void video.play().catch(() => {
+        // Autoplay may be blocked by browser settings; muted playback is enabled.
+      });
+    };
+    if (video.readyState >= 2) playVideo();
+    else video.addEventListener('canplay', playVideo, { once: true });
+    return () => video.removeEventListener('canplay', playVideo);
+  }, [videoUrl, viewMode, speed]);
 
   const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(speed);
@@ -637,10 +655,16 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
       {viewMode === 'video' && videoUrl ? (
         <div style={{ height: `${height}px` }} className="w-full bg-[#0F2342] flex items-center justify-center">
           <video
+            ref={videoRef}
             src={videoUrl}
-            controls
+            autoPlay
+            muted
+            loop
             playsInline
-            className="h-full w-full object-contain"
+            controls={false}
+            disablePictureInPicture
+            preload="auto"
+            className="h-full w-full object-contain pointer-events-none"
           />
         </div>
       ) : (
@@ -650,6 +674,29 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
           className="w-full relative cursor-grab active:cursor-grabbing"
           aria-label={`Demonstrasi 3D BISINDO untuk ${word || 'kosakata'}`}
         />
+      )}
+
+      {viewMode === 'video' && videoUrl && (
+        <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white border-t border-[#E2ECF9]">
+          <span className="mr-1 text-xs font-semibold text-[#475569]">Kecepatan</span>
+          <div className="flex items-center gap-1 bg-[#F1F6FE] p-1 rounded-xl">
+            {([0.5, 0.75, 1, 1.25, 1.5, 2] as const).map((spd) => (
+              <button
+                key={spd}
+                type="button"
+                onClick={() => setSpeed(spd)}
+                aria-pressed={speed === spd}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums transition-colors whitespace-nowrap ${
+                  speed === spd
+                    ? 'bg-white text-[#1E88E5] shadow-xs'
+                    : 'text-[#475569] hover:text-[#0F2342]'
+                }`}
+              >
+                {spd}x
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Control Dock (Solid surface, no backdrop-blur over WebGL) */}
