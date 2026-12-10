@@ -93,7 +93,7 @@ export const DictionaryPage: React.FC = () => {
             Kamus BISINDO Visual
           </h1>
           <p className="text-sm text-[#475569] mt-1">
-            Cari kosakata bahasa isyarat Indonesia, pelajari bentuk tangan, dan amati demonstrasi 3D.
+            Cari kosakata bahasa isyarat Indonesia dan lihat video demonstrasi gerakannya.
           </p>
         </div>
 
