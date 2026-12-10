@@ -46,9 +46,8 @@ export async function refreshDailyAndHearts(userId: number) {
         userId,
         todayDate: today,
       })
-      .onConflictDoNothing()
-      .returning();
-    stats = inserted ?? (await db.select().from(userStats).where(eq(userStats.userId, userId)))[0];
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    stats = (await db.select().from(userStats).where(eq(userStats.userId, userId)))[0];
   }
 
   let updatedHearts = stats.hearts;
@@ -78,7 +77,7 @@ export async function refreshDailyAndHearts(userId: number) {
     : stats.availableXp;
 
   if (isNewDay || updatedHearts !== stats.hearts || streakBroken || needsAvailableSync) {
-    const [updated] = await db
+    await db
       .update(userStats)
       .set({
         hearts: updatedHearts,
@@ -90,9 +89,8 @@ export async function refreshDailyAndHearts(userId: number) {
         currentStreak: streakBroken ? 0 : stats.currentStreak,
         availableXp: syncedAvailableXp,
       })
-      .where(eq(userStats.userId, userId))
-      .returning();
-    stats = updated;
+      .where(eq(userStats.userId, userId));
+    stats = (await db.select().from(userStats).where(eq(userStats.userId, userId)))[0];
   }
 
   // Ensure today's daily missions rows exist for this user
@@ -112,7 +110,7 @@ export async function refreshDailyAndHearts(userId: number) {
         isCompleted: false,
         xpClaimed: false,
       })
-      .onConflictDoNothing();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 
   const todayUserMissions = await db
@@ -168,7 +166,7 @@ export async function completeLessonTransaction(params: {
     const practiceDailyRef = `lesson_practice:${userId}:${lessonId}:${today}`;
 
     if (!existingProgress || !existingProgress.xpAwarded) {
-      const insertedTx = await tx
+      const insertedTxResult = await tx
         .insert(xpTransactions)
         .values({
           userId,
@@ -179,15 +177,14 @@ export async function completeLessonTransaction(params: {
           referenceId: String(lessonId),
           referenceKey: firstTimeRef,
         })
-        .onConflictDoNothing()
-        .returning();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
-      if (insertedTx.length > 0) {
+      if ((insertedTxResult as any).affectedRows > 0) {
         earnedLessonXp = lesson.xpReward;
       }
     } else {
       const practiceBonus = 5;
-      const insertedPractice = await tx
+      const insertedPracticeResult = await tx
         .insert(xpTransactions)
         .values({
           userId,
@@ -198,10 +195,10 @@ export async function completeLessonTransaction(params: {
           referenceId: String(lessonId),
           referenceKey: practiceDailyRef,
         })
-        .onConflictDoNothing()
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } })
         .returning();
 
-      if (insertedPractice.length > 0) {
+      if ((insertedPracticeResult as any).affectedRows > 0) {
         earnedLessonXp = practiceBonus;
       }
     }
@@ -235,11 +232,11 @@ export async function completeLessonTransaction(params: {
     const statsRows = await tx.select().from(userStats).where(eq(userStats.userId, userId));
     let stats = statsRows[0];
     if (!stats) {
-      const [created] = await tx
+      await tx
         .insert(userStats)
         .values({ userId, todayDate: today })
-        .returning();
-      stats = created;
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+      stats = (await tx.select().from(userStats).where(eq(userStats.userId, userId)))[0];
     }
 
     let nextStreak = stats.currentStreak;
@@ -278,7 +275,7 @@ export async function completeLessonTransaction(params: {
           isCompleted: false,
           xpClaimed: false,
         })
-        .onConflictDoNothing();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
       const umRows = await tx
         .select()
@@ -304,7 +301,7 @@ export async function completeLessonTransaction(params: {
 
       if (isNowCompleted && !um.xpClaimed) {
         const missionRef = `mission:${userId}:${mission.id}:${today}`;
-        const mTx = await tx
+        const mTxResult = await tx
           .insert(xpTransactions)
           .values({
             userId,
@@ -315,9 +312,8 @@ export async function completeLessonTransaction(params: {
             referenceId: String(mission.id),
             referenceKey: missionRef,
           })
-          .onConflictDoNothing()
-          .returning();
-        if (mTx.length > 0) {
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+        if ((mTxResult as any).affectedRows > 0) {
           bonusXpTotal += mission.xpBonus;
           nextTodayXp += mission.xpBonus;
           xpClaimed = true;
@@ -390,18 +386,18 @@ export async function completeLessonTransaction(params: {
       }
 
       if (qualifies) {
-        const insertedAch = await tx
+        const insertedAchResult = await tx
           .insert(userAchievements)
           .values({
             userId,
             achievementId: ach.id,
           })
-          .onConflictDoNothing()
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } })
           .returning();
 
-        if (insertedAch.length > 0) {
+        if ((insertedAchResult as any).affectedRows > 0) {
           const achRef = `achievement:${userId}:${ach.id}`;
-          const achTx = await tx
+          const achTxResult = await tx
             .insert(xpTransactions)
             .values({
               userId,
@@ -412,9 +408,9 @@ export async function completeLessonTransaction(params: {
               referenceId: String(ach.id),
               referenceKey: achRef,
             })
-            .onConflictDoNothing()
+            .onDuplicateKeyUpdate({ set: { id: sql`id` } })
             .returning();
-          if (achTx.length > 0) {
+          if ((achTxResult as any).affectedRows > 0) {
             bonusXpTotal += ach.xpBonus;
             nextTodayXp += ach.xpBonus;
           }
@@ -429,7 +425,7 @@ export async function completeLessonTransaction(params: {
     const finalWeeklyXp = stats.weeklyXp + totalXpGained;
     const finalLevel = computeLevel(finalTotalXp);
 
-    const [updatedStats] = await tx
+    await tx
       .update(userStats)
       .set({
         totalXp: finalTotalXp,
@@ -444,8 +440,9 @@ export async function completeLessonTransaction(params: {
         todayLessons: nextTodayLessons,
         todayQuestions: nextTodayQuestions,
       })
-      .where(eq(userStats.userId, userId))
-      .returning();
+      .where(eq(userStats.userId, userId));
+
+    const [updatedStats] = await tx.select().from(userStats).where(eq(userStats.userId, userId));
 
     await tx.insert(activityLogs).values({
       userId,
@@ -468,13 +465,13 @@ export async function completeLessonTransaction(params: {
 }
 
 export async function awardRefillHearts(userId: number) {
-  const [updated] = await db
+  await db
     .update(userStats)
     .set({
       hearts: sql`${userStats.maxHearts}`,
       heartsUpdatedAt: new Date(),
     })
-    .where(eq(userStats.userId, userId))
-    .returning();
+    .where(eq(userStats.userId, userId));
+  const [updated] = await db.select().from(userStats).where(eq(userStats.userId, userId));
   return updated;
 }
