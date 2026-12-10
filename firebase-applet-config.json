@@ -3,6 +3,7 @@
   "appId": "1:400591418410:web:c55b141485ac2e00f57f53",
   "apiKey": "AIzaSyAvXem0oQBtbWtwNMDGEerHTaGHmSwsDrU",
   "authDomain": "snappy-anvil-s8gvj.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-isyara-19590ebd-bbcb-4b76-8a15-e62b02c01c26",
   "storageBucket": "snappy-anvil-s8gvj.firebasestorage.app",
   "messagingSenderId": "400591418410",
   "measurementId": "",
