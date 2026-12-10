@@ -195,8 +195,7 @@ export async function completeLessonTransaction(params: {
           referenceId: String(lessonId),
           referenceKey: practiceDailyRef,
         })
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-        .returning();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
       if ((insertedPracticeResult as any).affectedRows > 0) {
         earnedLessonXp = practiceBonus;
@@ -392,8 +391,7 @@ export async function completeLessonTransaction(params: {
             userId,
             achievementId: ach.id,
           })
-          .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-          .returning();
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
         if ((insertedAchResult as any).affectedRows > 0) {
           const achRef = `achievement:${userId}:${ach.id}`;
