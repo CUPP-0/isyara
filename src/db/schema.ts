@@ -1,12 +1,12 @@
 import {
   boolean,
   index,
-  integer,
+  int,
   mysqlTable,
-  serial,
   text,
   timestamp,
   uniqueIndex,
+  varchar,
 } from 'drizzle-orm/mysql-core';
 import { relations } from 'drizzle-orm';
 
