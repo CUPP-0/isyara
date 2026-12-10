@@ -81,13 +81,9 @@ async function runSeed(): Promise<void> {
           sortOrder: 6,
         },
       ])
-      .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-      .returning();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
-    const allCats =
-      insertedCategories.length > 0
-        ? insertedCategories
-        : await db.select().from(categories);
+    const allCats = await db.select().from(categories);
     const catBySlug = Object.fromEntries(allCats.map((c) => [c.slug, c.id]));
 
     const animRecords = await db
@@ -229,11 +225,9 @@ async function runSeed(): Promise<void> {
           validationNotes: 'Menunggu perekaman dan verifikasi penutur Tuli BISINDO.',
         },
       ])
-      .onDuplicateKeyUpdate({ set: { id: sql`id` } })
-      .returning();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
-    const allAnims =
-      animRecords.length > 0 ? animRecords : await db.select().from(animations);
+    const allAnims = await db.select().from(animations);
     const animByCode = Object.fromEntries(allAnims.map((a) => [a.code, a.id]));
 
     const vocabData = [
@@ -404,10 +398,11 @@ async function runSeed(): Promise<void> {
       },
     ];
 
-    const insertedVocabs = await db.insert(vocabularies).values(vocabData).returning();
+    const insertedVocabIds = await db.insert(vocabularies).values(vocabData).$returningId();
+    const insertedVocabs = await db.select().from(vocabularies).where(inArray(vocabularies.id, insertedVocabIds.map((row) => row.id)));
     const vocabByWord = Object.fromEntries(insertedVocabs.map((v) => [v.word, v.id]));
 
-    const insertedUnits = await db
+    const insertedUnitIds = await db
       .insert(units)
       .values([
         {
@@ -444,13 +439,14 @@ async function runSeed(): Promise<void> {
           isPublished: true,
         },
       ])
-      .returning();
+      .$returningId();
+    const insertedUnits = await db.select().from(units).where(inArray(units.id, insertedUnitIds.map((row) => row.id)));
 
     const unit1Id = insertedUnits[0].id;
     const unit2Id = insertedUnits[1].id;
     const unit3Id = insertedUnits[2].id;
 
-    const insertedLessons = await db
+    const insertedLessonIds = await db
       .insert(lessons)
       .values([
         {
@@ -544,7 +540,8 @@ async function runSeed(): Promise<void> {
           isPublished: true,
         },
       ])
-      .returning();
+      .$returningId();
+    const insertedLessons = await db.select().from(lessons).where(inArray(lessons.id, insertedLessonIds.map((row) => row.id)));
 
     const lessonByTitle = Object.fromEntries(insertedLessons.map((l) => [l.title, l.id]));
 
