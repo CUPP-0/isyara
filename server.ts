@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import dotenv from 'dotenv';
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
 import {
@@ -161,8 +161,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     const uid = `local_${crypto.randomUUID()}`;
     const passwordHash = hashPassword(password);
-    const [created] = await db
-      .insert(users)
+    const [createdId] = await db.insert(users)
       .values({
         uid,
         email,
@@ -170,7 +169,8 @@ app.post('/api/auth/register', async (req, res) => {
         passwordHash,
         role: 'user',
       })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(users).where(eq(users.id, createdId.id));
 
     const stats = await ensureUserStats(created.id);
     await db.insert(activityLogs).values({
@@ -299,15 +299,14 @@ app.post('/api/auth/claim-admin', async (req, res) => {
     let adminUser;
 
     if (existingUser[0]) {
-      const [updated] = await db
-        .update(users)
+      await db.update(users)
         .set({ role: 'admin', passwordHash, username, updatedAt: new Date() })
         .where(eq(users.id, existingUser[0].id))
-        .returning();
+        ;
+    const [updated] = await db.select().from(users).where(eq(users.id, existingUser[0].id));
       adminUser = updated;
     } else {
-      const [created] = await db
-        .insert(users)
+      const [createdId] = await db.insert(users)
         .values({
           uid: `local_${crypto.randomUUID()}`,
           email,
@@ -315,7 +314,8 @@ app.post('/api/auth/claim-admin', async (req, res) => {
           passwordHash,
           role: 'admin',
         })
-        .returning();
+        .$returningId();
+    const [created] = await db.select().from(users).where(eq(users.id, createdId.id));
       adminUser = created;
     }
 
@@ -669,8 +669,8 @@ app.get('/api/dictionary', optionalAuth, async (req: AuthRequest, res) => {
     if (search) {
       conditions.push(
         or(
-          ilike(vocabularies.word, `%${search}%`),
-          ilike(vocabularies.meaning, `%${search}%`),
+          like(vocabularies.word, `%${search}%`),
+          like(vocabularies.meaning, `%${search}%`),
         ),
       );
     }
@@ -867,11 +867,11 @@ app.patch('/api/profile', requireAuth, async (req: AuthRequest, res) => {
     }
     const clampedGoal = Math.min(300, Math.max(20, Math.round(dailyGoalXp)));
 
-    const [updated] = await db
-      .update(users)
+    await db.update(users)
       .set({ username, dailyGoalXp: clampedGoal, updatedAt: new Date() })
       .where(eq(users.id, req.authUser!.id))
-      .returning();
+      ;
+    const [updated] = await db.select().from(users).where(eq(users.id, req.authUser!.id));
 
     res.json({
       user: {
@@ -1076,10 +1076,10 @@ app.post('/api/admin/categories', requireAdmin, async (req, res) => {
     const description = String(req.body?.description ?? '').trim();
     const sortOrder = Number(req.body?.sortOrder ?? 0);
     if (!name || !slug) return res.status(400).json({ error: 'Nama dan slug wajib diisi.' });
-    const [created] = await db
-      .insert(categories)
+    const [createdId] = await db.insert(categories)
       .values({ name, slug, description, sortOrder })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(categories).where(eq(categories.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/categories failed:', err);
@@ -1094,11 +1094,11 @@ app.put('/api/admin/categories/:id', requireAdmin, async (req, res) => {
     const slug = String(req.body?.slug ?? '').trim().toLowerCase();
     const description = String(req.body?.description ?? '').trim();
     const sortOrder = Number(req.body?.sortOrder ?? 0);
-    const [updated] = await db
-      .update(categories)
+    await db.update(categories)
       .set({ name, slug, description, sortOrder })
       .where(eq(categories.id, id))
-      .returning();
+      ;
+    const [updated] = await db.select().from(categories).where(eq(categories.id, id));
     res.json({ item: updated });
   } catch (err) {
     console.error('PUT /api/admin/categories/:id failed:', err);
@@ -1132,10 +1132,10 @@ app.post('/api/admin/units', requireAdmin, async (req, res) => {
     const sortOrder = Number(req.body?.sortOrder ?? 1);
     const categoryId = req.body?.categoryId ? Number(req.body.categoryId) : null;
     if (!title) return res.status(400).json({ error: 'Judul unit wajib diisi.' });
-    const [created] = await db
-      .insert(units)
+    const [createdId] = await db.insert(units)
       .values({ title, subtitle, description, accentColor, sortOrder, categoryId })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(units).where(eq(units.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/units failed:', err);
@@ -1152,11 +1152,11 @@ app.put('/api/admin/units/:id', requireAdmin, async (req, res) => {
     const accentColor = String(req.body?.accentColor ?? 'blue');
     const sortOrder = Number(req.body?.sortOrder ?? 1);
     const isPublished = Boolean(req.body?.isPublished ?? true);
-    const [updated] = await db
-      .update(units)
+    await db.update(units)
       .set({ title, subtitle, description, accentColor, sortOrder, isPublished })
       .where(eq(units.id, id))
-      .returning();
+      ;
+    const [updated] = await db.select().from(units).where(eq(units.id, id));
     res.json({ item: updated });
   } catch (err) {
     console.error('PUT /api/admin/units/:id failed:', err);
@@ -1206,10 +1206,10 @@ app.post('/api/admin/lessons', requireAdmin, async (req, res) => {
     if (!Number.isFinite(unitId) || !title) {
       return res.status(400).json({ error: 'Unit dan judul lesson wajib diisi.' });
     }
-    const [created] = await db
-      .insert(lessons)
+    const [createdId] = await db.insert(lessons)
       .values({ unitId, title, description, xpReward, sortOrder, estimatedMinutes })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(lessons).where(eq(lessons.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/lessons failed:', err);
@@ -1225,11 +1225,11 @@ app.put('/api/admin/lessons/:id', requireAdmin, async (req, res) => {
     const description = String(req.body?.description ?? '').trim();
     const xpReward = Number(req.body?.xpReward ?? 20);
     const sortOrder = Number(req.body?.sortOrder ?? 1);
-    const [updated] = await db
-      .update(lessons)
+    await db.update(lessons)
       .set({ unitId, title, description, xpReward, sortOrder })
       .where(eq(lessons.id, id))
-      .returning();
+      ;
+    const [updated] = await db.select().from(lessons).where(eq(lessons.id, id));
     res.json({ item: updated });
   } catch (err) {
     console.error('PUT /api/admin/lessons/:id failed:', err);
@@ -1296,8 +1296,7 @@ app.post('/api/admin/vocabularies', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Kata, arti, dan panduan gerakan wajib diisi.' });
     }
 
-    const [created] = await db
-      .insert(vocabularies)
+    const [createdId] = await db.insert(vocabularies)
       .values({
         word,
         meaning,
@@ -1308,7 +1307,8 @@ app.post('/api/admin/vocabularies', requireAdmin, async (req, res) => {
         categoryId,
         animationId,
       })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(vocabularies).where(eq(vocabularies.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/vocabularies failed:', err);
@@ -1339,8 +1339,7 @@ app.post('/api/admin/animations', requireAdmin, async (req, res) => {
     if (!code || !title) {
       return res.status(400).json({ error: 'Kode dan judul animasi wajib diisi.' });
     }
-    const [created] = await db
-      .insert(animations)
+    const [createdId] = await db.insert(animations)
       .values({
         code,
         title,
@@ -1350,7 +1349,8 @@ app.post('/api/admin/animations', requireAdmin, async (req, res) => {
         isValidated,
         validatorName,
       })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(animations).where(eq(animations.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/animations failed:', err);
@@ -1446,8 +1446,7 @@ app.post('/api/admin/questions', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Lesson, pertanyaan, dan jawaban benar wajib diisi.' });
     }
 
-    const [created] = await db
-      .insert(questions)
+    const [createdId] = await db.insert(questions)
       .values({
         lessonId,
         vocabularyId,
@@ -1456,7 +1455,8 @@ app.post('/api/admin/questions', requireAdmin, async (req, res) => {
         hintText,
         correctAnswer,
       })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(questions).where(eq(questions.id, createdId.id));
 
     if (optionsInput.length > 0) {
       await db.insert(questionOptions).values(
@@ -1524,10 +1524,10 @@ app.post('/api/admin/achievements', requireAdmin, async (req, res) => {
     if (!code || !title) {
       return res.status(400).json({ error: 'Kode dan judul pencapaian wajib diisi.' });
     }
-    const [created] = await db
-      .insert(achievements)
+    const [createdId] = await db.insert(achievements)
       .values({ code, title, description, iconKey, ruleType, ruleTarget, xpBonus })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(achievements).where(eq(achievements.id, createdId.id));
     res.status(201).json({ item: created });
   } catch (err) {
     console.error('POST /api/admin/achievements failed:', err);
@@ -1591,8 +1591,7 @@ app.post('/api/admin/shop', requireAdmin, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: 'Rarity item tidak valid.' });
     }
 
-    const [created] = await db
-      .insert(shopItems)
+    const [createdId] = await db.insert(shopItems)
       .values({
         name,
         slug: rawSlug,
@@ -1609,7 +1608,8 @@ app.post('/api/admin/shop', requireAdmin, async (req: AuthRequest, res) => {
         isLimited,
         isFeatured,
       })
-      .returning();
+      .$returningId();
+    const [created] = await db.select().from(shopItems).where(eq(shopItems.id, createdId.id));
 
     await db.insert(activityLogs).values({
       userId: req.authUser!.id,
@@ -1652,8 +1652,7 @@ app.put('/api/admin/shop/:id', requireAdmin, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: 'Rarity item tidak valid.' });
     }
 
-    const [updated] = await db
-      .update(shopItems)
+    await db.update(shopItems)
       .set({
         name,
         description,
@@ -1670,7 +1669,8 @@ app.put('/api/admin/shop/:id', requireAdmin, async (req: AuthRequest, res) => {
         updatedAt: new Date(),
       })
       .where(eq(shopItems.id, id))
-      .returning();
+      ;
+    const [updated] = await db.select().from(shopItems).where(eq(shopItems.id, id));
 
     if (!updated) return res.status(404).json({ error: 'Item tidak ditemukan.' });
     res.json({ item: updated });
