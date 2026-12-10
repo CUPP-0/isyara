@@ -240,7 +240,11 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
   const [speed, setSpeed] = useState<0.5 | 0.75 | 1>(1);
   const [viewMode, setViewMode] = useState<'3d' | 'video'>(videoUrl ? 'video' : '3d');
 
-  useEffect(() => {\n    setViewMode(videoUrl ? 'video' : '3d');\n  }, [videoUrl]);\n\n  const isPlayingRef = useRef(isPlaying);
+  useEffect(() => {
+    setViewMode(videoUrl ? 'video' : '3d');
+  }, [videoUrl]);
+
+  const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(speed);
   const phaseRef = useRef(0);
   const resetCameraFnRef = useRef<(() => void) | null>(null);
