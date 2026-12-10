@@ -45,6 +45,7 @@ export const AdminVocabulariesPage: React.FC = () => {
   const [isValidated, setIsValidated] = useState(true);
   const [uploadedUrl, setUploadedUrl] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
+  const [savingAnimation, setSavingAnimation] = useState(false);
 
   const load = async () => {
     const res = await apiFetch<{
@@ -86,24 +87,36 @@ export const AdminVocabulariesPage: React.FC = () => {
 
   const handleAddAnimation = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isVideo = uploadedUrl.endsWith('.mp4') || uploadedUrl.endsWith('.webm');
-    await apiFetch('/api/admin/animations', {
-      method: 'POST',
-      body: JSON.stringify({
-        code: animCode,
-        title: animTitle,
-        gesturePreset,
-        assetUrl: !isVideo && uploadedUrl ? uploadedUrl : null,
-        videoUrl: isVideo && uploadedUrl ? uploadedUrl : null,
-        isValidated,
-        validatorName,
-      }),
-    });
-    setAnimCode('');
-    setAnimTitle('');
-    setUploadedUrl('');
-    setUploadStatus('');
-    await load();
+    if (savingAnimation) return;
+
+    setSavingAnimation(true);
+    setUploadStatus('Menyimpan aset animasi...');
+
+    try {
+      const isVideo = /\\.(mp4|webm)(?:\\?.*)?$/i.test(uploadedUrl);
+      await apiFetch('/api/admin/animations', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: animCode,
+          title: animTitle,
+          gesturePreset,
+          assetUrl: !isVideo && uploadedUrl ? uploadedUrl : null,
+          videoUrl: isVideo && uploadedUrl ? uploadedUrl : null,
+          isValidated,
+          validatorName,
+        }),
+      });
+
+      setAnimCode('');
+      setAnimTitle('');
+      setUploadedUrl('');
+      setUploadStatus('Aset animasi berhasil didaftarkan.');
+      await load();
+    } catch (err: unknown) {
+      setUploadStatus(err instanceof Error ? err.message : 'Gagal mendaftarkan aset animasi. Silakan coba lagi.');
+    } finally {
+      setSavingAnimation(false);
+    }
   };
 
   const handleAddVocab = async (e: React.FormEvent) => {
@@ -258,9 +271,10 @@ export const AdminVocabulariesPage: React.FC = () => {
             </label>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#0F2342] text-white text-sm font-bold"
+              disabled={savingAnimation || uploadStatus === 'Mengunggah...'}
+              className="w-full py-2.5 rounded-xl bg-[#0F2342] text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Daftarkan Aset Animasi
+              {savingAnimation ? 'Mendaftarkan...' : 'Daftarkan Aset Animasi'}
             </button>
           </form>
         </div>
