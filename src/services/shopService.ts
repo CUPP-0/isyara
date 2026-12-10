@@ -228,7 +228,7 @@ export async function purchaseShopItem(userId: number, itemId: number) {
       .from(userStats)
       .where(eq(userStats.userId, userId));
 
-    const [inventoryRow] = await tx
+    await tx
       .insert(userInventory)
       .values({
         userId,

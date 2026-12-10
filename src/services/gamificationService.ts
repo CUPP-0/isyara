@@ -40,7 +40,7 @@ export async function refreshDailyAndHearts(userId: number) {
   const rows = await db.select().from(userStats).where(eq(userStats.userId, userId));
   let stats = rows[0];
   if (!stats) {
-    const [inserted] = await db
+    await db
       .insert(userStats)
       .values({
         userId,

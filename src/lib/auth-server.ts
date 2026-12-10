@@ -146,7 +146,7 @@ export async function getOrCreateFirebaseUser(
 
   let userRow = existingByEmail[0];
   if (!userRow) {
-    const [inserted] = await db
+    await db
       .insert(users)
       .values({
         uid,
@@ -158,10 +158,10 @@ export async function getOrCreateFirebaseUser(
       .onDuplicateKeyUpdate({
         set: { email: normalizedEmail, updatedAt: new Date() },
       });
-    const [inserted] = await db.select().from(users).where(eq(users.uid, uid));
-    userRow = inserted;
+    const [insertedUser] = await db.select().from(users).where(eq(users.uid, uid));
+    userRow = insertedUser;
   } else if (userRow.uid !== uid && userRow.uid.startsWith('local_')) {
-    const [updated] = await db
+    await db
       .update(users)
       .set({
         uid,
@@ -169,8 +169,8 @@ export async function getOrCreateFirebaseUser(
         updatedAt: new Date(),
       })
       .where(eq(users.id, userRow.id));
-    const [updated] = await db.select().from(users).where(eq(users.id, userRow.id));
-    userRow = updated;
+    const [updatedUser] = await db.select().from(users).where(eq(users.id, userRow.id));
+    userRow = updatedUser;
   }
 
   await ensureUserStats(userRow.id);
