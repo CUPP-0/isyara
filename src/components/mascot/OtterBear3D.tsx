@@ -37,12 +37,6 @@ export const OtterBear3D: React.FC<Props> = ({
   interactive = true,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const moodRef = useRef<BearMood>(mood);
-
-  useEffect(() => {
-    moodRef.current = mood;
-  }, [mood]);
-
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -367,8 +361,6 @@ export const OtterBear3D: React.FC<Props> = ({
       if (disposed) return;
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = prefersReducedMotion ? 0 : clock.getElapsedTime();
-      const currentMood = moodRef.current;
-
       // Keep the right arm pointing right in every mood.
       const targetBodyY = Math.sin(t * 2.2) * 0.025;
       const targetBodyRotY = pointerX * 0.12;
@@ -380,7 +372,7 @@ export const OtterBear3D: React.FC<Props> = ({
       const targetBrowRRotZ = Math.PI / 2;
       let targetEyeScaleY = 1;
 
-      // Blink periodically in idle/greet
+      // Blink periodically
       const blinkCycle = t % 4.2;
       if (blinkCycle > 4.05) {
         targetEyeScaleY = 0.15;
