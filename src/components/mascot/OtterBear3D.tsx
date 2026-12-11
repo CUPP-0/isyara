@@ -1,15 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export type BearMood = 'point' | 'idle' | 'happy' | 'celebrate' | 'sad';
 
 interface Props {
   mood?: BearMood;
-  height?: number;
-  className?: string;
   autoRotate?: boolean;
+  className?: string;
+  height?: number;
   interactive?: boolean;
 }
 
@@ -33,17 +32,16 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 
 export const OtterBear3D: React.FC<Props> = ({
   mood = 'point',
-  height = 360,
   className = '',
-  autoRotate = true,
+  height = 360,
   interactive = true,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const moodRef = useRef<BearMood>(mood);
-  const autoRef = useRef<boolean>(autoRotate);
 
-  useEffect(() => { moodRef.current = mood; }, [mood]);
-  useEffect(() => { autoRef.current = autoRotate; }, [autoRotate]);
+  useEffect(() => {
+    moodRef.current = mood;
+  }, [mood]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -71,8 +69,9 @@ export const OtterBear3D: React.FC<Props> = ({
     const h = container.clientHeight || height;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, width / h, 0.1, 50);
-    camera.position.set(0, 1.2, 6);
+    const camera = new THREE.PerspectiveCamera(36, width / h, 0.1, 50);
+    camera.position.set(0, 1.35, 4.35);
+    camera.lookAt(0, 0.85, 0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -88,14 +87,14 @@ export const OtterBear3D: React.FC<Props> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    // ===== IBL via RoomEnvironment (kunci visual bagus) =====
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    // ===== LIGHTS =====
+    // Balanced warm key + cool hemisphere fill
     const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0xfef3c7, 0.9);
     scene.add(hemiLight);
+
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.65);
     keyLight.position.set(3, 5, 4);
     keyLight.castShadow = !isSoftwareGl;
@@ -103,160 +102,211 @@ export const OtterBear3D: React.FC<Props> = ({
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
+
     const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.75);
     rimLight.position.set(-3.5, 2.5, -2.5);
     scene.add(rimLight);
 
-    // ===== MATERIALS (physical untuk glossy parts) =====
-    const furMat = new THREE.MeshStandardMaterial({ color: 0xc98a5e, roughness: 0.78, metalness: 0.02 });
-    const creamMat = new THREE.MeshStandardMaterial({ color: 0xf6efe4, roughness: 0.86, metalness: 0.0 });
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf7c6c9, roughness: 0.8 });
-    const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x161210, roughness: 0.14, clearcoat: 0.9, metalness: 0.05 });
-    const noseMat = new THREE.MeshPhysicalMaterial({ color: 0x4a342a, roughness: 0.28, clearcoat: 0.6 });
-    const scarfMat = new THREE.MeshStandardMaterial({ color: 0x4aa8f0, roughness: 0.55, metalness: 0.05 });
-    const emblemMat = new THREE.MeshStandardMaterial({ color: 0xf5d442, roughness: 0.3, metalness: 0.25 });
+    // Materials (varied roughness >= 0.25 across adjacent parts)
+    const furMat = new THREE.MeshStandardMaterial({
+      color: 0x8b5a3c,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const creamMat = new THREE.MeshStandardMaterial({
+      color: 0xf7e7ce,
+      roughness: 0.86,
+      metalness: 0.0,
+    });
+    const darkMat = new THREE.MeshPhysicalMaterial({
+      color: 0x161210,
+      roughness: 0.14,
+      clearcoat: 0.9,
+      metalness: 0.05,
+    });
+    const noseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2a1d17,
+      roughness: 0.28,
+      clearcoat: 0.6,
+    });
+    const earInnerMat = new THREE.MeshStandardMaterial({
+      color: 0xe6a89c,
+      roughness: 0.8,
+    });
+    const scarfMat = new THREE.MeshStandardMaterial({
+      color: 0x1e88e5,
+      roughness: 0.55,
+      metalness: 0.05,
+    });
+    const scarfBadgeMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.3,
+      metalness: 0.25,
+    });
     const highlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-    // ===== CONTACT SHADOW =====
+    // Contact shadow plane
     const shadowTex = createContactShadowTexture();
     const shadowPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(2.1, 2.1),
-      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        depthWrite: false,
+      }),
     );
     shadowPlane.rotation.x = -Math.PI / 2;
     shadowPlane.position.y = 0.01;
     scene.add(shadowPlane);
 
-    // ===== ROOT =====
-    const root = new THREE.Group();
-    root.position.set(0, -0.2, 0);
-    scene.add(root);
+    // Composite Otter Group (bottom-center pivot at y = 0)
+    const otterRoot = new THREE.Group();
+    scene.add(otterRoot);
 
     const bodyGroup = new THREE.Group();
-    root.add(bodyGroup);
+    otterRoot.add(bodyGroup);
 
-    // Badan + perut
-    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 48), furMat);
-    body.scale.set(1, 1.05, 0.85);
-    body.castShadow = true;
-    bodyGroup.add(body);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.62, 40, 40), creamMat);
-    belly.scale.set(1, 1.25, 0.55);
-    belly.position.set(0, -0.08, 0.5);
+    // Torso
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24), furMat);
+    torso.scale.set(1, 1.18, 0.9);
+    torso.position.y = 0.72;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
+
+    // Cream Belly Patch
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.49, 28, 20), creamMat);
+    belly.scale.set(0.92, 1.12, 0.62);
+    belly.position.set(0, 0.7, 0.27);
     bodyGroup.add(belly);
 
-    // ===== KEPALA (group) =====
+    // Scarf & Golden Star Pin
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 16, 32), scarfMat);
+    scarf.rotation.x = Math.PI / 2 + 0.08;
+    scarf.position.set(0, 1.16, 0.03);
+    bodyGroup.add(scarf);
+
+    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.06), scarfMat);
+    scarfTail.position.set(0.22, 0.98, 0.48);
+    scarfTail.rotation.z = -0.22;
+    bodyGroup.add(scarfTail);
+
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 16), scarfBadgeMat);
+    badge.rotation.x = Math.PI / 2;
+    badge.position.set(0.22, 1.07, 0.52);
+    bodyGroup.add(badge);
+
+    // Head Group
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.5, 0.05);
+    headGroup.position.set(0, 1.5, 0.04);
     bodyGroup.add(headGroup);
 
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.8, 48, 48), furMat);
-    headMesh.scale.set(1.08, 0.94, 0.98);
-    headMesh.castShadow = true;
-    headGroup.add(headMesh);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 32, 24), furMat);
+    head.scale.set(1.08, 0.94, 0.98);
+    head.castShadow = true;
+    headGroup.add(head);
 
-    // Telinga (group outer + inner)
-    const earGeo = new THREE.SphereGeometry(0.2, 24, 24);
-    const earInnerGeo = new THREE.SphereGeometry(0.1, 20, 20);
-    [-0.52, 0.52].forEach((x) => {
-      const ear = new THREE.Group();
-      ear.position.set(x, 0.55, 0);
-      const outer = new THREE.Mesh(earGeo, furMat);
-      const inner = new THREE.Mesh(earInnerGeo, pinkMat);
-      inner.position.set(0, 0, 0.13);
-      ear.add(outer, inner);
-      headGroup.add(ear);
-    });
-
-    // Moncong
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 32), creamMat);
-    muzzle.scale.set(1, 0.8, 0.7);
-    muzzle.position.set(0.05, -0.18, 0.55);
+    // Cream cheeks & muzzle
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), creamMat);
+    muzzle.scale.set(1.22, 0.85, 0.8);
+    muzzle.position.set(0, -0.1, 0.38);
     headGroup.add(muzzle);
 
-    // Hidung
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 24), noseMat);
-    nose.scale.set(1.1, 0.85, 0.8);
-    nose.position.set(0.12, -0.05, 0.78);
+    // Nose
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), noseMat);
+    nose.scale.set(1.2, 0.85, 0.85);
+    nose.position.set(0, -0.02, 0.56);
     headGroup.add(nose);
 
-    // Mata (glossy + highlight)
-    const eyeGeo = new THREE.SphereGeometry(0.11, 24, 24);
-    const catchGeo = new THREE.SphereGeometry(0.035, 16, 16);
+    // Ears
+    const earGeo = new THREE.SphereGeometry(0.14, 16, 12);
+    const earInnerGeo = new THREE.SphereGeometry(0.085, 14, 10);
+    const earL = new THREE.Group();
+    earL.position.set(-0.43, 0.32, -0.02);
+    const earLOuter = new THREE.Mesh(earGeo, furMat);
+    const earLInner = new THREE.Mesh(earInnerGeo, earInnerMat);
+    earLInner.position.set(0, 0, 0.07);
+    earL.add(earLOuter, earLInner);
+    headGroup.add(earL);
+
+    const earR = new THREE.Group();
+    earR.position.set(0.43, 0.32, -0.02);
+    const earROuter = new THREE.Mesh(earGeo, furMat);
+    const earRInner = new THREE.Mesh(earInnerGeo, earInnerMat);
+    earRInner.position.set(0, 0, 0.07);
+    earR.add(earROuter, earRInner);
+    headGroup.add(earR);
+
+    // Expressive Eyes
+    const eyeGeo = new THREE.SphereGeometry(0.085, 18, 14);
+    const catchGeo = new THREE.SphereGeometry(0.026, 10, 8);
+
     const eyeL = new THREE.Group();
-    eyeL.position.set(-0.26, 0.12, 0.62);
+    eyeL.position.set(-0.2, 0.08, 0.44);
     const eyeLBall = new THREE.Mesh(eyeGeo, darkMat);
     const eyeLCatch = new THREE.Mesh(catchGeo, highlightMat);
-    eyeLCatch.position.set(-0.03, 0.04, 0.09);
+    eyeLCatch.position.set(0.03, 0.03, 0.07);
     eyeL.add(eyeLBall, eyeLCatch);
     headGroup.add(eyeL);
 
     const eyeR = new THREE.Group();
-    eyeR.position.set(0.26, 0.12, 0.62);
+    eyeR.position.set(0.2, 0.08, 0.44);
     const eyeRBall = new THREE.Mesh(eyeGeo, darkMat);
     const eyeRCatch = new THREE.Mesh(catchGeo, highlightMat);
-    eyeRCatch.position.set(-0.03, 0.04, 0.09);
+    eyeRCatch.position.set(0.03, 0.03, 0.07);
     eyeR.add(eyeRBall, eyeRCatch);
     headGroup.add(eyeR);
 
-    // Alis
+    // Eyebrows for mood expression
     const browGeo = new THREE.CapsuleGeometry(0.025, 0.1, 6, 8);
     const browL = new THREE.Mesh(browGeo, darkMat);
-    browL.position.set(-0.26, 0.32, 0.62);
-    browL.rotation.z = 0.35;
+    browL.rotation.z = Math.PI / 2;
+    browL.position.set(-0.21, 0.21, 0.46);
     headGroup.add(browL);
+
     const browR = new THREE.Mesh(browGeo, darkMat);
-    browR.position.set(0.26, 0.32, 0.62);
-    browR.rotation.z = -0.35;
+    browR.rotation.z = Math.PI / 2;
+    browR.position.set(0.21, 0.21, 0.46);
     headGroup.add(browR);
 
-    // ===== SYAL =====
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.13, 20, 48), scarfMat);
-    scarf.rotation.x = Math.PI / 2 + 0.08;
-    scarf.position.set(0, 0.95, 0.05);
-    bodyGroup.add(scarf);
-
-    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.4, 0.07), scarfMat);
-    scarfTail.position.set(0.18, 0.55, 0.5);
-    scarfTail.rotation.set(0.2, 0, 0.3);
-    bodyGroup.add(scarfTail);
-
-    const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 20), emblemMat);
-    emblem.position.set(0.2, 0.82, 0.56);
-    bodyGroup.add(emblem);
-
-    // ===== LENGAN KANAN (menunjuk) =====
-    const armRGroup = new THREE.Group();
-    armRGroup.position.set(0.55, 0.6, 0.25);
-    armRGroup.rotation.set(0, -0.4, -1.15);
-    const armRMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.8, 8, 16), furMat);
-    armRMesh.position.set(0, 0.5, 0);
-    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.32, 6, 12), furMat);
-    finger.position.set(0, 1.05, 0);
-    armRGroup.add(armRMesh, finger);
-    bodyGroup.add(armRGroup);
-
-    // ===== LENGAN KIRI (mengepal) =====
+    // Right arm — fixed pointing pose toward the right side of the screen
     const armLGroup = new THREE.Group();
-    armLGroup.position.set(-0.45, 0.6, 0.35);
-    armLGroup.rotation.set(0, 0, 0.6);
-    const armLMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.4, 8, 16), furMat);
-    armLMesh.position.set(0, 0.25, 0);
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), furMat);
-    fist.position.set(0, 0.55, 0.05);
-    armLGroup.add(armLMesh, fist);
+    armLGroup.position.set(-0.48, 0.88, 0.12);
+    const armLMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.28, 8, 14), furMat);
+    armLMesh.position.set(-0.02, -0.12, 0.02);
+    armLMesh.rotation.z = 0.2;
+    const leftPaw = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), furMat);
+    leftPaw.position.set(0.02, -0.29, 0.05);
+    armLGroup.add(armLMesh, leftPaw);
     bodyGroup.add(armLGroup);
 
-    // ===== KAKI =====
-    const footGeo = new THREE.SphereGeometry(0.28, 24, 24);
-    [-0.38, 0.38].forEach((x) => {
-      const foot = new THREE.Mesh(footGeo, furMat);
-      foot.scale.set(1, 0.6, 1.1);
-      foot.position.set(x, -0.95, 0.15);
-      bodyGroup.add(foot);
-    });
+    const armRGroup = new THREE.Group();
+    armRGroup.position.set(0.48, 0.92, 0.16);
+    const armRMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.48, 8, 14), furMat);
+    armRMesh.rotation.z = -Math.PI / 2;
+    armRMesh.position.set(0.28, 0.02, 0);
+    const pointingPalm = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), furMat);
+    pointingPalm.position.set(0.55, 0.02, 0.015);
+    const pointingFinger = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 8, 12), furMat);
+    pointingFinger.rotation.z = -Math.PI / 2;
+    pointingFinger.position.set(0.79, 0.13, 0.025);
+    const fingerTip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), furMat);
+    fingerTip.position.set(0.96, 0.13, 0.025);
+    armRGroup.add(armRMesh, pointingPalm, pointingFinger, fingerTip);
+    bodyGroup.add(armRGroup);
 
-    // ===== EKOR =====
+    // Feet
+    const footGeo = new THREE.SphereGeometry(0.17, 16, 12);
+    const footL = new THREE.Mesh(footGeo, furMat);
+    footL.scale.set(1.1, 0.55, 1.45);
+    footL.position.set(-0.28, 0.1, 0.24);
+    bodyGroup.add(footL);
+
+    const footR = new THREE.Mesh(footGeo, furMat);
+    footR.scale.set(1.1, 0.55, 1.45);
+    footR.position.set(0.28, 0.1, 0.24);
+    bodyGroup.add(footR);
+
+    // Tail
     const tailGroup = new THREE.Group();
     tailGroup.position.set(0, 0.32, -0.45);
     const tailMesh = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.85, 16), furMat);
@@ -265,18 +315,7 @@ export const OtterBear3D: React.FC<Props> = ({
     tailGroup.add(tailMesh);
     bodyGroup.add(tailGroup);
 
-    // ===== ORBIT CONTROLS =====
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enablePan = false;
-    controls.enableZoom = false;
-    controls.autoRotate = autoRef.current;
-    controls.autoRotateSpeed = 0.8;
-    controls.minPolarAngle = Math.PI / 3;
-    controls.maxPolarAngle = Math.PI / 1.7;
-    controls.target.set(0, 0.8, 0);
-    controls.update();
-
-    // ===== POINTER TRACKING (head tilt) =====
+    // Pointer hover tilt
     let pointerX = 0;
     let pointerY = 0;
     const onPointerMove = (e: PointerEvent) => {
@@ -292,10 +331,12 @@ export const OtterBear3D: React.FC<Props> = ({
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerleave', onPointerLeave);
 
-    if (!isSoftwareGl) renderer.compile(scene, camera);
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
 
     const clock = new THREE.Clock();
-    let raf = 0;
+    let frameId = 0;
     let disposed = false;
 
     const afterDraw = (cb: () => void) => {
@@ -304,14 +345,21 @@ export const OtterBear3D: React.FC<Props> = ({
       if (gl && sync) {
         gl.flush();
         const poll = () => {
-          if (disposed) { gl.deleteSync(sync); return; }
+          if (disposed) {
+            gl.deleteSync(sync);
+            return;
+          }
           const state = gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) { raf = window.setTimeout(poll, 5); }
-          else { gl.deleteSync(sync); raf = window.setTimeout(cb, 80); }
+          if (state === gl.UNSIGNALED) {
+            frameId = window.setTimeout(poll, 5);
+          } else {
+            gl.deleteSync(sync);
+            frameId = window.setTimeout(cb, 80);
+          }
         };
-        raf = window.setTimeout(poll, 5);
+        frameId = window.setTimeout(poll, 5);
       } else {
-        raf = window.setTimeout(cb, 80);
+        frameId = window.setTimeout(cb, 80);
       }
     };
 
@@ -319,56 +367,49 @@ export const OtterBear3D: React.FC<Props> = ({
       if (disposed) return;
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = prefersReducedMotion ? 0 : clock.getElapsedTime();
-      const m = moodRef.current;
-      controls.autoRotate = autoRef.current;
+      const currentMood = moodRef.current;
 
-      // napas + ayunan
-      const targetBodyY = Math.sin(t * 1.6) * 0.04;
-      const targetBodyRotY = pointerX * 0.18;
-      const targetHeadRotX = pointerY * 0.12;
+      // Keep the right arm pointing right in every mood.
+      const targetBodyY = Math.sin(t * 2.2) * 0.025;
+      const targetBodyRotY = pointerX * 0.12;
+      const targetHeadRotX = pointerY * 0.08;
+      const targetHeadRotZ = Math.sin(t * 1.4) * 0.025;
+      const targetArmLRotZ = 0.05;
+      const targetArmRRotZ = 0;
+      const targetBrowLRotZ = Math.PI / 2;
+      const targetBrowRRotZ = Math.PI / 2;
+      let targetEyeScaleY = 1;
 
-      // pose per mood
-      let armRz = -1.15, armLz = 0.6, headZ = 0, eyeY = 1;
-      if (m === 'idle') {
-        armRz = -0.3; armLz = 0.3;
-        headZ = Math.sin(t * 1.4) * 0.05;
-      } else if (m === 'happy') {
-        armRz = -2.2 + Math.sin(t * 7) * 0.2;
-        armLz = 2.2 - Math.sin(t * 7) * 0.2;
-      } else if (m === 'celebrate') {
-        armRz = -2.5 + Math.sin(t * 9) * 0.3;
-        armLz = 2.5 - Math.sin(t * 9) * 0.3;
-      } else if (m === 'sad') {
-        armRz = -0.1; armLz = 0.2;
-        headZ = -0.2; eyeY = 0.7;
-      } else {
-        armRz = -1.15 + Math.sin(t * 2.4) * 0.06; // point wiggle
+      // Blink periodically in idle/greet
+      const blinkCycle = t % 4.2;
+      if (blinkCycle > 4.05) {
+        targetEyeScaleY = 0.15;
       }
-
-      const blink = t % 4.2 > 4.05 && m !== 'sad' ? 0.15 : eyeY;
 
       const lambda = 8;
       bodyGroup.position.y = THREE.MathUtils.damp(bodyGroup.position.y, targetBodyY, lambda, dt);
-      root.rotation.y = THREE.MathUtils.damp(root.rotation.y, targetBodyRotY, lambda, dt);
+      otterRoot.rotation.y = THREE.MathUtils.damp(otterRoot.rotation.y, targetBodyRotY, lambda, dt);
       headGroup.rotation.x = THREE.MathUtils.damp(headGroup.rotation.x, targetHeadRotX, lambda, dt);
-      headGroup.rotation.z = THREE.MathUtils.damp(headGroup.rotation.z, headZ, lambda, dt);
-      armRGroup.rotation.z = THREE.MathUtils.damp(armRGroup.rotation.z, armRz, lambda, dt);
-      armLGroup.rotation.z = THREE.MathUtils.damp(armLGroup.rotation.z, armLz, lambda, dt);
-      eyeL.scale.y = THREE.MathUtils.damp(eyeL.scale.y, blink, 16, dt);
-      eyeR.scale.y = THREE.MathUtils.damp(eyeR.scale.y, blink, 16, dt);
+      headGroup.rotation.z = THREE.MathUtils.damp(headGroup.rotation.z, targetHeadRotZ, lambda, dt);
+      armLGroup.rotation.z = THREE.MathUtils.damp(armLGroup.rotation.z, targetArmLRotZ, lambda, dt);
+      armRGroup.rotation.z = THREE.MathUtils.damp(armRGroup.rotation.z, targetArmRRotZ + Math.sin(t * 2.4) * 0.025, lambda, dt);
+      browL.rotation.z = THREE.MathUtils.damp(browL.rotation.z, targetBrowLRotZ, lambda, dt);
+      browR.rotation.z = THREE.MathUtils.damp(browR.rotation.z, targetBrowRRotZ, lambda, dt);
+      eyeL.scale.y = THREE.MathUtils.damp(eyeL.scale.y, targetEyeScaleY, 16, dt);
+      eyeR.scale.y = THREE.MathUtils.damp(eyeR.scale.y, targetEyeScaleY, 16, dt);
       tailGroup.rotation.y = Math.sin(t * 3.5) * 0.22;
 
       const shadowScale = 1 - Math.max(0, bodyGroup.position.y) * 0.9;
       shadowPlane.scale.set(shadowScale, shadowScale, 1);
 
-      controls.update();
       renderer.render(scene, camera);
       if (isSoftwareGl) afterDraw(tick);
-      else raf = requestAnimationFrame(tick);
+      else frameId = requestAnimationFrame(tick);
     };
+
     tick();
 
-    const onResize = () => {
+    const handleResize = () => {
       if (!container || disposed) return;
       const w = container.clientWidth || 300;
       const nh = container.clientHeight || height;
@@ -376,27 +417,31 @@ export const OtterBear3D: React.FC<Props> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(w, nh);
     };
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', handleResize);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(raf);
-      clearTimeout(raf);
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      window.removeEventListener('resize', handleResize);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
-      controls.dispose();
-      scene.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) {
+      scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
           mesh.geometry?.dispose();
-          const mm = mesh.material as THREE.Material | THREE.Material[];
-          Array.isArray(mm) ? mm.forEach((x) => x.dispose()) : mm?.dispose();
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => m.dispose());
+          } else {
+            mesh.material?.dispose();
+          }
         }
       });
       shadowTex.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
     };
   }, [height, interactive]);
 
@@ -404,8 +449,8 @@ export const OtterBear3D: React.FC<Props> = ({
     <div
       ref={mountRef}
       style={{ height: `${height}px` }}
-      className={`w-full relative select-none cursor-grab active:cursor-grabbing ${className}`}
-      aria-label="Maskot berang-berang 3D — seret untuk memutar"
+      className={`w-full relative select-none ${className}`}
+      aria-label="Maskot berang-berang 3D ISYARA — menunjuk ke kanan"
     />
   );
 };
