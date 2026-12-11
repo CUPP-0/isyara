@@ -278,14 +278,10 @@ export const OtterBear3D: React.FC<Props> = ({
     const armRMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.48, 8, 14), furMat);
     armRMesh.rotation.z = -Math.PI / 2;
     armRMesh.position.set(0.28, 0.02, 0);
-    const pointingPalm = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), furMat);
-    pointingPalm.position.set(0.55, 0.02, 0.015);
-    const pointingFinger = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 8, 12), furMat);
-    pointingFinger.rotation.z = -Math.PI / 2;
-    pointingFinger.position.set(0.79, 0.13, 0.025);
-    const fingerTip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), furMat);
-    fingerTip.position.set(0.96, 0.13, 0.025);
-    armRGroup.add(armRMesh, pointingPalm, pointingFinger, fingerTip);
+    // Rounded right paw — no fingers, just a simple ball-shaped hand.
+    const roundPaw = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 18), furMat);
+    roundPaw.position.set(0.57, 0.02, 0.015);
+    armRGroup.add(armRMesh, roundPaw);
     bodyGroup.add(armRGroup);
 
     // Feet
