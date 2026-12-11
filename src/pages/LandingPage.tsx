@@ -1,10 +1,52 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, Flame, ShieldCheck, Trophy } from 'lucide-react';
-import { PublicHeader } from '../components/layout/PublicHeader';
-import { OtterMascot3D, type OtterMood } from '../components/mascot/OtterMascot3D';
-import { SignAvatar3D } from '../components/lesson/SignAvatar3D';
-import { apiFetch } from '../lib/api';
+import React, { useEffect, useState, useRef } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  ShieldCheck,
+  Trophy,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { PublicHeader } from "../components/layout/PublicHeader";
+import {
+  OtterMascot3D,
+  type OtterMood,
+} from "../components/mascot/OtterMascot3D";
+import { SignAvatar3D } from "../components/lesson/SignAvatar3D";
+import { apiFetch } from "../lib/api";
+import { RoadUnitsSection } from "../components/layout/RoadUnitsSection";
+import { OtterBear3D } from "../components/mascot/OtterBear3D";
+
+const TESTIMONIALS = [
+  {
+    color: "#1E88E5",
+    label: "Cerita Pembelajar",
+    quote:
+      "Sebelumnya saya kesulitan menghafal posisi tangan dari gambar statis. Dengan kontrol kecepatan 0.5x di ISYARA, saya bisa menyapa rekan Tuli di kantor dalam dua minggu.",
+    name: "Nadia Kusuma",
+    role: "Desainer Produk, Jakarta",
+  },
+  {
+    color: "#16A34A",
+    label: "Cerita Pengajar",
+    quote:
+      "Pemisahan tegas antara maskot pengingat dan demonstrator manusia tervalidasi membuat kosakata BISINDO tetap terjaga akurasinya bagi pemula.",
+    name: "Dimas Prakoso",
+    role: "Relawan Juru Bahasa Isyarat, Bandung",
+  },
+  {
+    color: "#D97706",
+    label: "Cerita Komunitas",
+    quote:
+      "ISYARA membuat belajar bahasa isyarat jadi seru dan konsisten. Streak harian dan misi mingguan bikin saya nggak mau berhenti belajar.",
+    name: "Rina Saputri",
+    role: "Mahasiswi, Surabaya",
+  },
+];
 
 interface OverviewData {
   stats: {
@@ -34,235 +76,269 @@ interface OverviewData {
 
 export const LandingPage: React.FC = () => {
   const [overview, setOverview] = useState<OverviewData | null>(null);
-  const [otterMood, setOtterMood] = useState<OtterMood>('greet');
+  const [otterMood, setOtterMood] = useState<OtterMood>("greet");
   const [previewVocabIdx, setPreviewVocabIdx] = useState(0);
+  const [activeUnitIdx, setActiveUnitIdx] = useState(0);
+  // ✅ PINDAHKAN 2 STATE INI KE DALAM COMPONENT
+  const [testimonialIdx, setTestimonialIdx] = useState(0);
+  const [direction, setDirection] = useState<"left" | "right">("left");
+  const [bearMood, setBearMood] = useState<"point" | "happy" | "celebrate">(
+    "point",
+  );
+
+  const activeUnit = overview?.units?.[activeUnitIdx];
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const aboutRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    apiFetch<OverviewData>('/api/public/overview')
+    apiFetch<OverviewData>("/api/public/overview")
       .then(setOverview)
       .catch(() => null);
   }, []);
 
   const moodLabels: { mood: OtterMood; label: string }[] = [
-    { mood: 'greet', label: 'Menyapa' },
-    { mood: 'idle', label: 'Santai' },
-    { mood: 'happy', label: 'Jawaban Benar' },
-    { mood: 'sad', label: 'Perlu Coba Lagi' },
-    { mood: 'celebrate', label: 'Lulus Pelajaran' },
+    { mood: "greet", label: "Menyapa" },
+    { mood: "idle", label: "Santai" },
+    { mood: "happy", label: "Jawaban Benar" },
+    { mood: "sad", label: "Perlu Coba Lagi" },
+    { mood: "celebrate", label: "Lulus Pelajaran" },
   ];
 
   const activePreviewVocab = overview?.sampleVocabs?.[previewVocabIdx];
+
+  const handleScrollDown = () => {
+    marqueeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const marqueeItems = [
+    {
+      value: overview?.stats.totalUnits ?? 3,
+      label: "Unit Kurikulum",
+      color: "#1E88E5",
+    },
+    {
+      value: overview?.stats.totalLessons ?? 10,
+      label: "Lesson Interaktif",
+      color: "#16A34A",
+    },
+    {
+      value: `${overview?.stats.totalVocabularies ?? 15}+`,
+      label: "Kosakata BISINDO",
+      color: "#D97706",
+    },
+    {
+      value: `${overview?.stats.totalLearners ?? 3}+`,
+      label: "Pembelajar Aktif",
+      color: "#0F2342",
+    },
+  ];
+
+  const marqueeRepeated = [
+    ...marqueeItems,
+    ...marqueeItems,
+    ...marqueeItems,
+    ...marqueeItems,
+  ];
+
+  // Observer untuk slide-reveal (cara kerja)
+  useEffect(() => {
+    const slides = document.querySelectorAll(".slide-reveal");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else {
+            entry.target.classList.remove("is-visible");
+          }
+        });
+      },
+      { threshold: 0.5 },
+    );
+    slides.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // ✅ HAPUS useEffect kedua yang observe .slide-horizontal — tidak perlu lagi
 
   return (
     <div className="min-h-screen bg-[#F8FBFF] text-[#0F2342]">
       <PublicHeader />
 
-      {/* Hero Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-bold text-[#1E88E5] tracking-tight">
-              Learn Sign Language, One Gesture at a Time.
-            </p>
-            <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight text-[#0F2342] text-balance">
-              Belajar Bahasa Isyarat Jadi Lebih Menyenangkan!
-            </h1>
-            <p className="text-base sm:text-lg text-[#334155] leading-relaxed max-w-xl">
-              Kuasai Bahasa Isyarat Indonesia (BISINDO) lewat latihan harian singkat, demonstrasi avatar 3D yang divalidasi penutur Tuli, dan tantangan berhadiah XP bersama Oli si berang-berang.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#22C55E] hover:bg-[#16A34A] text-white font-display font-extrabold text-base shadow-[0_4px_0_#15803D] active:translate-y-0.5 active:shadow-none transition-all whitespace-nowrap"
-              >
-                <span>Mulai Belajar Sekarang</span>
-                <ArrowRight className="w-5 h-5" />
-              </Link>
-              <a
-                href="#cara-kerja"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white border-2 border-[#DCE8F8] hover:border-[#1E88E5] text-[#0F2342] font-display font-bold text-base transition-colors whitespace-nowrap"
-              >
-                Pelajari Cara Kerjanya
-              </a>
-            </div>
+      {/* ============ HERO SECTION ============ */}
+      <section className="relative overflow-hidden bg-white">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage:
+              "repeating-radial-gradient(circle at 50% 35%, transparent 0px, transparent 22px, rgba(30,136,229,0.07) 23px, transparent 24px)",
+          }}
+        />
+        <div className="relative z-10 flex flex-col items-center text-center px-4 pt-14 sm:pt-16 pb-4 sm:pb-52 min-h-[92vh]">
+          <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.35em] text-[#1E88E5]">
+            Learn Sign Language
+          </p>
+          <h1 className="font-display text-7xl sm:text-8xl lg:text-9xl font-extrabold text-[#1a3a8a] tracking-tight leading-[0.9] mt-3">
+            ISYARA
+          </h1>
+          <p className="mt-4 text-base sm:text-lg font-medium text-[#475569] max-w-sm sm:max-w-md">
+            Belajar Bahasa Isyarat, Satu Gerakan Setiap Hari.
+          </p>
+          <div className="relative mt-6">
+            <div className="absolute inset-0 bg-[#facc15]/20 blur-3xl rounded-full scale-125 -z-10" />
+            <OtterMascot3D mood={otterMood} height={300} />
           </div>
-
-          <div className="lg:col-span-6">
-            <div className="rounded-3xl bg-[#EBF4FF] border border-[#CFE2FA] p-5 sm:p-6">
-              <OtterMascot3D mood={otterMood} height={320} />
-              <div className="mt-3 pt-3 border-t border-[#CFE2FA] flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#1E88E5]">
-                  Oli, teman belajarmu di ISYARA
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {moodLabels.map((m) => (
-                    <button
-                      key={m.mood}
-                      type="button"
-                      onClick={() => setOtterMood(m.mood)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                        otterMood === m.mood
-                          ? 'bg-[#1E88E5] text-white'
-                          : 'bg-white text-[#334155] hover:bg-[#DBEAFE]'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Platform Real Statistics Row */}
-        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 bg-white border border-[#DCE8F8] rounded-2xl p-6">
-          <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#1E88E5] tabular-nums">
-              {overview?.stats.totalUnits ?? 3} Unit
-            </p>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">Kurikulum Terstruktur</p>
-          </div>
-          <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#16A34A] tabular-nums">
-              {overview?.stats.totalLessons ?? 10} Lesson
-            </p>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">Latihan Interaktif</p>
-          </div>
-          <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#D97706] tabular-nums">
-              {overview?.stats.totalVocabularies ?? 15}+ Kosakata
-            </p>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">Kamus BISINDO Visual</p>
-          </div>
-          <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0F2342] tabular-nums">
-              {overview?.stats.totalLearners ?? 3}+ Pembelajar
-            </p>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">Aktif Berlatih di Platform</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Keunggulan & Cara Kerja */}
-      <section id="cara-kerja" className="bg-white border-y border-[#E2ECF9] py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mb-10">
-            <h2 className="font-display text-3xl font-extrabold text-[#0F2342] text-balance">
-              Dirancang untuk Konsistensi, Bukan Hafalan Sesat
-            </h2>
-            <p className="mt-3 text-base text-[#475569] leading-relaxed">
-              Setiap sesi menggabungkan demonstrasi tangan yang akurat, kuis interaktif enam format, dan target harian yang ringan.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-[#F8FBFF] border border-[#DCE8F8]">
-              <p className="font-mono text-xs font-bold text-[#1E88E5] mb-2">01 · Demonstrasi Tervalidasi</p>
-              <h3 className="font-display text-xl font-bold text-[#0F2342]">
-                Avatar BISINDO 3D Akurat
-              </h3>
-              <p className="mt-2 text-sm text-[#475569] leading-relaxed">
-                Atur kecepatan 0.5x hingga 1x dan putar sudut pandang 3D. Maskot Oli mendampingi sebagai pemandu, sementara gerakan isyarat diperagakan avatar manusia tervalidasi.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#F8FBFF] border border-[#DCE8F8]">
-              <p className="font-mono text-xs font-bold text-[#16A34A] mb-2">02 · Latihan 6 Format</p>
-              <h3 className="font-display text-xl font-bold text-[#0F2342]">
-                Kuis Aktif & Umpan Balik Cepat
-              </h3>
-              <p className="mt-2 text-sm text-[#475569] leading-relaxed">
-                Tebak makna gerakan, cocokkan kosakata, pilih bentuk tangan, hingga menyusun kalimat isyarat dengan pemeriksaan aman di server.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#F8FBFF] border border-[#DCE8F8]">
-              <p className="font-mono text-xs font-bold text-[#D97706] mb-2">03 · Gamifikasi Nyata</p>
-              <h3 className="font-display text-xl font-bold text-[#0F2342]">
-                XP, Streak, Misi & Peringkat
-              </h3>
-              <p className="mt-2 text-sm text-[#475569] leading-relaxed">
-                Pertahankan streak harian, selesaikan misi harian, kumpulkan lencana pencapaian, dan pantau posisimu di papan peringkat mingguan.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Preview Materi (3 Units) */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div>
-            <h2 className="font-display text-3xl font-extrabold text-[#0F2342]">
-              Jalur Pembelajaran Bertahap
-            </h2>
-            <p className="mt-2 text-base text-[#475569]">
-              Buka pelajaran satu per satu dari salam dasar hingga percakapan sehari-hari.
-            </p>
-          </div>
-          <Link
-            to="/dictionary"
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#1E88E5] hover:underline"
+          <button
+            onClick={handleScrollDown}
+            className="group relative z-20 mt-8 inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-[#facc15] text-[#1a3a8a] font-display font-extrabold text-base shadow-[0_5px_0_#a16207] hover:bg-[#fde047] active:translate-y-1 active:shadow-none transition-all"
+            aria-label="Gulir ke bawah"
           >
-            <BookOpen className="w-4 h-4" />
-            <span>Jelajahi Kamus BISINDO</span>
-          </Link>
+            <span>Jelajahi</span>
+            <ChevronDown className="w-5 h-5 animate-bounce" />
+          </button>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {(overview?.units ?? []).map((unit) => (
-            <div
-              key={unit.id}
-              className="rounded-2xl bg-white border border-[#DCE8F8] overflow-hidden flex flex-col"
-            >
-              <div className="aspect-[4/3] bg-[#F1F6FE] overflow-hidden">
-                {unit.coverImage ? (
-                  <img
-                    src={unit.coverImage}
-                    alt={unit.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[#1E88E5] font-bold">
-                    {unit.title}
-                  </div>
-                )}
+      {/* ============ MARQUEE STATS STRIP ============ */}
+      <div ref={marqueeRef} className="relative z-20">
+        <div className="bg-white border-y border-[#e5e5e5] py-5 overflow-hidden">
+          <div className="flex animate-marquee whitespace-nowrap">
+            {marqueeRepeated.map((item, idx) => (
+              <div key={idx} className="flex items-center gap-3 mx-8 shrink-0">
+                <span
+                  className="font-mono text-2xl sm:text-3xl font-extrabold tabular-nums"
+                  style={{ color: item.color }}
+                >
+                  {item.value} {item.label}
+                </span>
+                <svg
+                  className="w-5 h-5 text-[#94a3b8] shrink-0"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" />
+                </svg>
               </div>
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-display text-xl font-extrabold text-[#0F2342]">
-                    {unit.title}
-                  </h3>
-                  <p className="text-xs font-bold text-[#1E88E5] mt-1">{unit.subtitle}</p>
-                  <p className="text-sm text-[#475569] mt-2 leading-relaxed">
-                    {unit.description}
-                  </p>
-                </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ============ ABOUT ============ */}
+      <section ref={aboutRef} className="bg-white py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-6">
+              <p className="text-sm font-bold text-[#1E88E5] tracking-tight uppercase">
+                Tentang ISYARA
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold leading-[1.15] tracking-tight text-[#0F2342] text-balance">
+                Platform Belajar Bahasa Isyarat Indonesia yang Interaktif &
+                Menyenangkan
+              </h2>
+              <p className="text-base sm:text-lg text-[#475569] leading-relaxed">
+                ISYARA membantu kamu menguasai{" "}
+                <strong className="text-[#0F2342]">
+                  Bahasa Isyarat Indonesia (BISINDO)
+                </strong>{" "}
+                lewat latihan harian singkat, demonstrasi avatar 3D yang
+                divalidasi penutur Tuli, dan tantangan berhadiah XP bersama Oli
+                si berang-berang.
+              </p>
+              <p className="text-base text-[#475569] leading-relaxed">
+                Dirancang untuk konsistensi, bukan hafalan sesat. Setiap sesi
+                menggabungkan demonstrasi tangan yang akurat, kuis interaktif
+                enam format, dan target harian yang ringan.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/register"
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#1E88E5] hover:text-[#1565C0]"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#22C55E] hover:bg-[#16A34A] text-white font-display font-extrabold text-base shadow-[0_4px_0_#15803D] active:translate-y-0.5 active:shadow-none transition-all whitespace-nowrap"
                 >
-                  <span>Mulai Unit Ini</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Mulai Belajar Sekarang</span>
+                  <ArrowRight className="w-5 h-5" />
                 </Link>
+                <a
+                  href="#cara-kerja"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white border-2 border-[#e5e5e5] hover:border-[#1E88E5] text-[#0F2342] font-display font-bold text-base transition-colors whitespace-nowrap"
+                >
+                  Pelajari Cara Kerjanya
+                </a>
               </div>
             </div>
-          ))}
+            <div className="flex justify-center lg:justify-end">
+              <div className="relative">
+                <div className="absolute inset-0 bg-[#22C55E]/10 blur-3xl rounded-full scale-125 -z-10" />
+                <OtterMascot3D mood="celebrate" height={340} />
+                <p className="mt-2 text-center text-sm font-bold text-[#1E88E5]">
+                  Oli siap menemani kamu lulus pelajaran! 🎉
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Interactive 3D BISINDO Preview */}
-      <section className="bg-white border-y border-[#E2ECF9] py-16">
+      {/* ============ CARA KERJA — 3 SLIDE ============ */}
+      <section className="min-h-screen flex items-center justify-center bg-white px-6 sm:px-10 lg:px-20">
+        <div className="max-w-5xl w-full slide-reveal">
+          <p className="font-mono text-xs font-bold text-[#1E88E5] tracking-[0.3em] uppercase mb-6">
+            01 · Demonstrasi Tervalidasi
+          </p>
+          <h2 className="font-display text-4xl sm:text-5xl lg:text-7xl font-extrabold text-[#0F2342] leading-[1.05] text-balance">
+            Avatar BISINDO 3D yang Akurat
+          </h2>
+          <p className="mt-8 text-lg sm:text-xl text-[#475569] leading-relaxed max-w-2xl">
+            Atur kecepatan 0.5x hingga 1x dan putar sudut pandang 3D. Maskot Oli
+            mendampingi sebagai pemandu, sementara gerakan isyarat diperagakan
+            avatar manusia tervalidasi.
+          </p>
+        </div>
+      </section>
+
+      <section className="min-h-screen flex items-center justify-center bg-white px-6 sm:px-10 lg:px-20">
+        <div className="max-w-5xl w-full slide-reveal">
+          <p className="font-mono text-xs font-bold text-[#16A34A] tracking-[0.3em] uppercase mb-6">
+            02 · Latihan 6 Format
+          </p>
+          <h2 className="font-display text-4xl sm:text-5xl lg:text-7xl font-extrabold text-[#0F2342] leading-[1.05] text-balance">
+            Kuis Aktif & Umpan Balik Cepat
+          </h2>
+          <p className="mt-8 text-lg sm:text-xl text-[#475569] leading-relaxed max-w-2xl">
+            Tebak makna gerakan, cocokkan kosakata, pilih bentuk tangan, hingga
+            menyusun kalimat isyarat dengan pemeriksaan aman di server.
+          </p>
+        </div>
+      </section>
+
+      <section className="min-h-screen flex items-center justify-center bg-white px-6 sm:px-10 lg:px-20">
+        <div className="max-w-5xl w-full slide-reveal">
+          <p className="font-mono text-xs font-bold text-[#D97706] tracking-[0.3em] uppercase mb-6">
+            03 · Gamifikasi Nyata
+          </p>
+          <h2 className="font-display text-4xl sm:text-5xl lg:text-7xl font-extrabold text-[#0F2342] leading-[1.05] text-balance">
+            XP, Streak, Misi & Peringkat
+          </h2>
+          <p className="mt-8 text-lg sm:text-xl text-[#475569] leading-relaxed max-w-2xl">
+            Pertahankan streak harian, selesaikan misi harian, kumpulkan lencana
+            pencapaian, dan pantau posisimu di papan peringkat mingguan.
+          </p>
+        </div>
+      </section>
+
+      <RoadUnitsSection units={overview?.units ?? []} />
+
+      {/* ============ 3D PREVIEW ============ */}
+      <section className="bg-white py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-5 space-y-4">
             <h2 className="font-display text-3xl font-extrabold text-[#0F2342] text-balance">
               Coba Pengamatan Isyarat 3D Langsung
             </h2>
             <p className="text-base text-[#475569] leading-relaxed">
-              Pilih kosakata di bawah ini untuk melihat avatar manusia memperagakan gerakan BISINDO yang telah divalidasi. Putar sudut pandang dengan mouse atau sentuhan jari.
+              Pilih kosakata di bawah ini untuk melihat avatar manusia
+              memperagakan gerakan BISINDO yang telah divalidasi. Putar sudut
+              pandang dengan mouse atau sentuhan jari.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               {(overview?.sampleVocabs ?? []).slice(0, 5).map((v, idx) => (
@@ -272,8 +348,8 @@ export const LandingPage: React.FC = () => {
                   onClick={() => setPreviewVocabIdx(idx)}
                   className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap ${
                     previewVocabIdx === idx
-                      ? 'bg-[#1E88E5] text-white'
-                      : 'bg-[#F1F6FE] text-[#0F2342] hover:bg-[#DBEAFE]'
+                      ? "bg-[#1E88E5] text-white"
+                      : "bg-[#F1F6FE] text-[#0F2342] hover:bg-[#DBEAFE]"
                   }`}
                 >
                   {v.word}
@@ -282,18 +358,24 @@ export const LandingPage: React.FC = () => {
             </div>
             {activePreviewVocab && (
               <div className="p-4 rounded-2xl bg-[#F8FBFF] border border-[#DCE8F8] text-sm">
-                <p className="font-bold text-[#0F2342]">{activePreviewVocab.word}</p>
-                <p className="text-[#475569] mt-1">{activePreviewVocab.meaning}</p>
+                <p className="font-bold text-[#0F2342]">
+                  {activePreviewVocab.word}
+                </p>
+                <p className="text-[#475569] mt-1">
+                  {activePreviewVocab.meaning}
+                </p>
               </div>
             )}
           </div>
-
           <div className="lg:col-span-7">
             <SignAvatar3D
-              gesturePreset={activePreviewVocab?.gesturePreset ?? 'halo'}
+              gesturePreset={activePreviewVocab?.gesturePreset ?? "halo"}
               isValidated={activePreviewVocab?.isValidated ?? true}
-              validatorName={activePreviewVocab?.validatorName ?? 'Tim Pengajar BISINDO ISYARA'}
-              word={activePreviewVocab?.word ?? 'Halo'}
+              validatorName={
+                activePreviewVocab?.validatorName ??
+                "Tim Pengajar BISINDO ISYARA"
+              }
+              word={activePreviewVocab?.word ?? "Halo"}
               gestureGuide={activePreviewVocab?.gestureGuide}
               height={320}
             />
@@ -301,74 +383,179 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Community & Testimonials */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-5">
-            <img
-              src="/src/assets/images/bisindo_community_hero_1796802563669.jpg"
-              alt="Komunitas pembelajar BISINDO berlatih bersama"
-              referrerPolicy="no-referrer"
-              className="w-full rounded-3xl border border-[#DCE8F8] object-cover aspect-[4/3]"
-            />
-          </div>
-          <div className="lg:col-span-7 space-y-6">
-            <h2 className="font-display text-3xl font-extrabold text-[#0F2342]">
-              Cerita Pembelajar & Pengajar BISINDO
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="p-5 rounded-2xl bg-white border border-[#DCE8F8]">
-                <p className="text-sm text-[#334155] leading-relaxed">
-                  "Sebelumnya saya kesulitan menghafal posisi tangan dari gambar statis. Dengan kontrol kecepatan 0.5x di ISYARA, saya bisa menyapa rekan Tuli di kantor dalam dua minggu."
+      {/* ============ TESTIMONIALS ============ */}
+      <section className="bg-white py-24 sm:py-32">
+        <div className="max-w-6xl mx-auto px-6 sm:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
+            <div className="lg:sticky lg:top-32 lg:self-start">
+              <div className="relative h-[420px] sm:h-[480px] w-full">
+                <div className="absolute inset-0 bg-[#4aa8f0]/10 blur-3xl rounded-full scale-90 -z-10" />
+                <OtterBear3D mood={bearMood} height={480} />
+                <p className="absolute bottom-1 inset-x-0 text-center text-xs font-bold text-[#94a3b8] pointer-events-none">
+                  ↻ seret untuk memutar
                 </p>
-                <div className="mt-4 text-xs text-[#475569]">
-                  <span className="font-bold text-[#0F2342]">Nadia Kusuma</span>
-                  <span aria-hidden="true"> · </span>
-                  <span>Desainer Produk, Jakarta</span>
-                </div>
               </div>
-              <div className="p-5 rounded-2xl bg-white border border-[#DCE8F8]">
-                <p className="text-sm text-[#334155] leading-relaxed">
-                  "Pemisahan tegas antara maskot pengingat dan demonstrator manusia tervalidasi membuat kosakata BISINDO tetap terjaga akurasinya bagi pemula."
-                </p>
-                <div className="mt-4 text-xs text-[#475569]">
-                  <span className="font-bold text-[#0F2342]">Dimas Prakoso</span>
-                  <span aria-hidden="true"> · </span>
-                  <span>Relawan Juru Bahasa Isyarat, Bandung</span>
-                </div>
+              {/* (opsional) tombol coba ekspresi */}
+              <div className="mt-3 flex justify-center gap-2">
+                {(["point", "happy", "celebrate"] as const).map((md) => (
+                  <button
+                    key={md}
+                    onClick={() => setBearMood(md)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                      bearMood === md
+                        ? "bg-[#1E88E5] text-white"
+                        : "bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0]"
+                    }`}
+                  >
+                    {md === "point"
+                      ? "Tunjuk"
+                      : md === "happy"
+                        ? "Senang"
+                        : "Rayakan"}
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-6 pt-2 text-sm font-semibold text-[#334155]">
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Gratis untuk pemula
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Flame className="w-4 h-4 text-[#F59E0B]" /> Target belajar harian fleksibel
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#1E88E5]" /> Kurikulum tervalidasi
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#CA8A04]" /> Lencana & leaderboard
-              </span>
+
+            <div className="min-h-[400px] flex flex-col justify-center">
+              <div
+                key={`${testimonialIdx}-${direction}`}
+                className={`animate-slide-${direction}`}
+              >
+                <p
+                  className="text-xs font-bold tracking-[0.3em] uppercase mb-4"
+                  style={{ color: TESTIMONIALS[testimonialIdx].color }}
+                >
+                  {String(testimonialIdx + 1).padStart(2, "0")} ·{" "}
+                  {TESTIMONIALS[testimonialIdx].label}
+                </p>
+                <blockquote className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0F2342] leading-[1.15] text-balance">
+                  "{TESTIMONIALS[testimonialIdx].quote}"
+                </blockquote>
+                <div className="mt-8 flex items-center gap-4">
+                  <div
+                    className="w-12 h-12 rounded-full flex items-center justify-center"
+                    style={{
+                      backgroundColor: `${TESTIMONIALS[testimonialIdx].color}15`,
+                    }}
+                  >
+                    <span
+                      className="text-lg font-bold"
+                      style={{ color: TESTIMONIALS[testimonialIdx].color }}
+                    >
+                      {TESTIMONIALS[testimonialIdx].name[0]}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#0F2342]">
+                      {TESTIMONIALS[testimonialIdx].name}
+                    </p>
+                    <p className="text-sm text-[#64748b]">
+                      {TESTIMONIALS[testimonialIdx].role}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-10 flex items-center gap-4">
+                <button
+                  onClick={() => {
+                    setDirection("right");
+                    setTestimonialIdx((i) =>
+                      i === 0 ? TESTIMONIALS.length - 1 : i - 1,
+                    );
+                  }}
+                  className="w-12 h-12 rounded-full border-2 border-[#e5e5e5] hover:border-[#1E88E5] flex items-center justify-center transition-colors"
+                  aria-label="Testimoni sebelumnya"
+                >
+                  <ChevronLeft className="w-5 h-5 text-[#0F2342]" />
+                </button>
+
+                <div className="flex gap-2">
+                  {TESTIMONIALS.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setDirection(i > testimonialIdx ? "left" : "right");
+                        setTestimonialIdx(i);
+                      }}
+                      className={`h-2 rounded-full transition-all ${
+                        i === testimonialIdx
+                          ? "w-8 bg-[#1E88E5]"
+                          : "w-2 bg-[#e5e5e5] hover:bg-[#cbd5e1]"
+                      }`}
+                      aria-label={`Ke testimoni ${i + 1}`}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => {
+                    setDirection("left");
+                    setTestimonialIdx((i) =>
+                      i === TESTIMONIALS.length - 1 ? 0 : i + 1,
+                    );
+                  }}
+                  className="w-12 h-12 rounded-full border-2 border-[#e5e5e5] hover:border-[#1E88E5] flex items-center justify-center transition-colors"
+                  aria-label="Testimoni berikutnya"
+                >
+                  <ChevronRight className="w-5 h-5 text-[#0F2342]" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quiet Footer */}
+      {/* Badge highlights */}
+      <section className="bg-white pb-20 px-6 sm:px-10 lg:px-20">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-[#334155]">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Gratis untuk
+              pemula
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Flame className="w-4 h-4 text-[#F59E0B]" /> Target belajar harian
+              fleksibel
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#1E88E5]" /> Kurikulum
+              tervalidasi
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-[#CA8A04]" /> Lencana &
+              leaderboard
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FOOTER ============ */}
       <footer className="bg-white border-t border-[#E2ECF9] py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#475569]">
           <div>
-            <span className="font-display font-extrabold text-[#1E88E5]">ISYARA</span>
-            <span aria-hidden="true" className="mx-2">·</span>
+            <span className="font-display font-extrabold text-[#1E88E5]">
+              ISYARA
+            </span>
+            <span aria-hidden="true" className="mx-2">
+              ·
+            </span>
             <span>Learn Sign Language, One Gesture at a Time.</span>
           </div>
           <div className="flex items-center gap-6">
-            <Link to="/dictionary" className="hover:text-[#1E88E5]">Kamus</Link>
-            <Link to="/about" className="hover:text-[#1E88E5]">Tentang</Link>
-            <Link to="/login" className="hover:text-[#1E88E5]">Masuk</Link>
-            <Link to="/register" className="hover:text-[#1E88E5]">Daftar</Link>
+            <Link to="/dictionary" className="hover:text-[#1E88E5]">
+              Kamus
+            </Link>
+            <Link to="/about" className="hover:text-[#1E88E5]">
+              Tentang
+            </Link>
+            <Link to="/login" className="hover:text-[#1E88E5]">
+              Masuk
+            </Link>
+            <Link to="/register" className="hover:text-[#1E88E5]">
+              Daftar
+            </Link>
           </div>
         </div>
       </footer>
