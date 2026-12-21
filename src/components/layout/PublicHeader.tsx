@@ -29,7 +29,7 @@ export const PublicHeader: React.FC = () => {
   const primaryLabel = user ? (user.role === 'admin' ? 'Panel Admin' : 'Lanjut Belajar') : 'Mulai Belajar';
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${transparentAtTop ? "bg-transparent border-b border-transparent" : "bg-white/90 backdrop-blur-xl border-b border-[#E2ECF9] shadow-sm"}`}>
+    <header className={`${location.pathname === "/" ? "fixed" : "sticky"} inset-x-0 top-0 z-40 transition-all duration-300 ${transparentAtTop ? "bg-transparent border-b border-transparent" : "bg-white/90 backdrop-blur-xl border-b border-[#E2ECF9] shadow-sm"}`}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         <Link
           to="/"
