@@ -58,16 +58,16 @@ export const LandingPage: React.FC = () => {
       <PublicHeader />
 
       {/* Hero Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 lg:py-16">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2345] via-[#123D70] to-[#1767A8] pt-28 pb-14 lg:pt-32 lg:pb-16">\n        <div aria-hidden="true" className="pointer-events-none absolute -top-36 -right-24 h-[34rem] w-[34rem] rounded-full bg-[#60A5FA]/20 blur-3xl" />\n        <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-24 h-[30rem] w-[30rem] rounded-full bg-[#22C55E]/10 blur-3xl" />\n        <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-bold text-[#1E88E5] tracking-tight">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-wide text-[#CDE7FF] backdrop-blur-sm"><span className="h-2 w-2 rounded-full bg-[#4ADE80]" /> BELAJAR BISINDO DENGAN CARA BARU</div>\n            <p className="text-sm font-bold text-[#8CCBFF] tracking-tight">
               Learn Sign Language, One Gesture at a Time.
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight text-[#0F2342] text-balance">
               Belajar Bahasa Isyarat Jadi Lebih Menyenangkan!
             </h1>
-            <p className="text-base sm:text-lg text-[#334155] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-blue-100 leading-relaxed max-w-xl">
               Kuasai Bahasa Isyarat Indonesia (BISINDO) lewat latihan harian singkat, demonstrasi avatar 3D yang divalidasi penutur Tuli, dan tantangan berhadiah XP bersama Oli si berang-berang.
             </p>
 
@@ -81,7 +81,7 @@ export const LandingPage: React.FC = () => {
               </Link>
               <a
                 href="#cara-kerja"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white border-2 border-[#DCE8F8] hover:border-[#1E88E5] text-[#0F2342] font-display font-bold text-base transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 border border-white/30 hover:bg-white/20 text-white backdrop-blur-sm font-display font-bold text-base transition-colors whitespace-nowrap"
               >
                 Pelajari Cara Kerjanya
               </a>
@@ -117,31 +117,47 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* Platform Real Statistics Row */}
-        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 bg-white border border-[#DCE8F8] rounded-2xl p-6">
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-md">
           <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#1E88E5] tabular-nums">
+            <p className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
               {overview?.stats.totalUnits ?? 3} Unit
             </p>
-            <p className="text-xs sm:text-sm text-[#475569] mt-1">Kurikulum Terstruktur</p>
+            <p className="text-xs sm:text-sm text-blue-100/80 mt-1">Kurikulum Terstruktur</p>
           </div>
           <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#16A34A] tabular-nums">
+            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#86EFAC] tabular-nums">
               {overview?.stats.totalLessons ?? 10} Lesson
             </p>
             <p className="text-xs sm:text-sm text-[#475569] mt-1">Latihan Interaktif</p>
           </div>
           <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#D97706] tabular-nums">
+            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#FCD34D] tabular-nums">
               {overview?.stats.totalVocabularies ?? 15}+ Kosakata
             </p>
             <p className="text-xs sm:text-sm text-[#475569] mt-1">Kamus BISINDO Visual</p>
           </div>
           <div>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0F2342] tabular-nums">
+            <p className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
               {overview?.stats.totalLearners ?? 3}+ Pembelajar
             </p>
             <p className="text-xs sm:text-sm text-[#475569] mt-1">Aktif Berlatih di Platform</p>
           </div>
+        </div>
+      </section>
+
+      </div>
+      </section>
+
+      {/* Feature marquee */}
+      <section aria-label="Fitur ISYARA" className="overflow-hidden border-b border-[#DCE8F8] bg-white py-5">
+        <div className="flex w-max animate-[isyaraMarquee_32s_linear_infinite] items-center gap-10 whitespace-nowrap px-6 text-sm font-semibold tracking-wide text-[#334155]">
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={copy === 1} className="flex items-center gap-10">
+              {["BISINDO untuk semua", "Avatar 3D interaktif", "Latihan singkat setiap hari", "Belajar sambil bermain", "Bangun komunikasi inklusif"].map((item) => (
+                <span key={item} className="inline-flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-[#1E88E5]" />{item}</span>
+              ))}
+            </div>
+          ))}
         </div>
       </section>
 
