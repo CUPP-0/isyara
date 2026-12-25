@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
 const ROAD_PATH =
-  "M 0 250 C 250 80, 500 420, 750 250 C 1000 80, 1150 420, 1200 250";
+  "M 0 180 C 250 70, 500 290, 750 180 C 1000 70, 1150 290, 1200 180";
 const FLAG_PERCENTAGES = [0.17, 0.5, 0.83];
 const FLAG_COLORS = ["#1E88E5", "#16A34A", "#D97706"];
 
@@ -43,19 +43,19 @@ export const RoadUnitsSection: React.FC<{
         (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI;
       const rad = (angle * Math.PI) / 180;
       // Bendera di ATAS jalan (tegak lurus)
-      const flagX = pt.x + Math.sin(rad) * -70;
-      const flagY = pt.y - Math.cos(rad) * -70;
-      return { x: pt.x, y: pt.y, angle, flagX, flagY, topY: flagY - 70 };
+      const flagX = pt.x - Math.sin(rad) * 58;
+      const flagY = pt.y - Math.cos(rad) * 58;
+      return { x: pt.x, y: pt.y, angle, flagX, flagY, topY: flagY - 52 };
     });
     setPoints(pts);
   }, [units]);
 
-  const carPos = points[activeIdx] ?? { x: 0, y: 0, angle: 0 };
+  const carPos = points[activeIdx];
   const anchor = points[activeIdx];
 
   // Kalkulasi posisi bubble (dalam %)
   const bubbleLeft = anchor ? (anchor.flagX / 1200) * 100 : 50;
-  const bubbleTop = anchor ? Math.min(85, Math.max(15, (anchor.topY / 500) * 100)) : 50;
+  const bubbleTop = anchor ? Math.min(82, Math.max(12, (anchor.topY / 360) * 100)) : 50;
 
   // Tentukan sisi: bendera kiri → bubble kanan, bendera kanan → bubble kiri
   const side = anchor
@@ -78,11 +78,11 @@ export const RoadUnitsSection: React.FC<{
       </div>
 
       {/* CONTAINER RELATIVE — ini yang penting */}
-      <div className="relative w-full" style={{ aspectRatio: "1200 / 500" }}>
+      <div className="relative w-full max-w-[1440px] mx-auto overflow-hidden" style={{ aspectRatio: "1200 / 360" }}>
         {/* SVG JALAN */}
         <svg
-          viewBox="0 0 1200 500"
-          preserveAspectRatio="none"
+          viewBox="0 0 1200 360"
+          preserveAspectRatio="xMidYMid meet"
           className="absolute inset-0 w-full h-full"
         >
           {/* Bayangan jalan */}
@@ -215,6 +215,7 @@ export const RoadUnitsSection: React.FC<{
           })}
 
           {/* MOBIL */}
+          {carPos && (
           <g
             transform={`translate(${carPos.x},${carPos.y}) rotate(${carPos.angle})`}
             style={{ transition: "all .8s cubic-bezier(.22,1,.36,1)" }}
@@ -243,6 +244,7 @@ export const RoadUnitsSection: React.FC<{
             <circle cx="22" cy="14" r="9" fill="#1f2937" />
             <circle cx="22" cy="14" r="4" fill="#9ca3af" />
           </g>
+          )}
         </svg>
 
         {/* BUBBLE DETAIL — sekarang pasti muncul */}
