@@ -279,7 +279,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
     phaseRef.current = 0;
   }, [gesturePreset]);
 
-  const hasUploaded3DModel = Boolean(assetUrl) && /\\.(glb|gltf)(?:$|\\?)/i.test(assetUrl || '');
+  const hasUploaded3DModel = Boolean(assetUrl) && /\.(glb|gltf)(?:$|\?)/i.test(assetUrl || '');
   const hasValidDemonstration =
     Boolean(isValidated) && Boolean(gesturePreset) && gesturePreset !== 'unvalidated';
   const canRender3D = hasUploaded3DModel || hasValidDemonstration;
