@@ -40,7 +40,7 @@ export const AdminVocabulariesPage: React.FC = () => {
   // Animation asset upload form
   const [animCode, setAnimCode] = useState('');
   const [animTitle, setAnimTitle] = useState('');
-  const [gesturePreset, setGesturePreset] = useState('halo');
+  const gesturePreset = 'unvalidated';
   const [validatorName, setValidatorName] = useState('Tim Pengajar BISINDO ISYARA');
   const [isValidated, setIsValidated] = useState(true);
   const [uploadedUrl, setUploadedUrl] = useState('');
@@ -93,8 +93,11 @@ export const AdminVocabulariesPage: React.FC = () => {
     setUploadStatus('Menyimpan aset animasi...');
 
     try {
+      if (!uploadedUrl) throw new Error('Unggah file video atau model 3D terlebih dahulu.');
       const cleanUrl = uploadedUrl.toLowerCase().split('?')[0];
       const isVideo = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm');
+      const isModel = cleanUrl.endsWith('.glb') || cleanUrl.endsWith('.gltf');
+      if (!isVideo && !isModel) throw new Error('Format aset harus .MP4, .WEBM, .GLB, atau .GLTF.');
       await apiFetch('/api/admin/animations', {
         method: 'POST',
         body: JSON.stringify({
@@ -231,19 +234,6 @@ export const AdminVocabulariesPage: React.FC = () => {
               onChange={(e) => setAnimTitle(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm"
             />
-            <select
-              value={gesturePreset}
-              onChange={(e) => setGesturePreset(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm"
-            >
-              <option value="unvalidated">Placeholder (Belum Divalidasi)</option>
-              <option value="halo">Preset: Halo</option>
-              <option value="terima_kasih">Preset: Terima Kasih</option>
-              <option value="maaf">Preset: Maaf</option>
-              <option value="nama_saya">Preset: Nama Saya</option>
-              <option value="senang">Preset: Senang</option>
-              <option value="tolong">Preset: Tolong</option>
-            </select>
             <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-[#94A3B8] text-xs font-semibold text-[#334155] cursor-pointer hover:bg-[#F8FAFC]">
               <Upload className="w-4 h-4 text-[#1E88E5]" />
               <span>Unggah Model .GLB/.GLTF atau Video .MP4</span>
