@@ -95,9 +95,9 @@ export const AdminVocabulariesPage: React.FC = () => {
     try {
       if (!uploadedUrl) throw new Error('Unggah file video atau model 3D terlebih dahulu.');
       const cleanUrl = uploadedUrl.toLowerCase().split('?')[0];
-      const isVideo = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm');
+      const isVideo = cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm') || cleanUrl.endsWith('.gif');
       const isModel = cleanUrl.endsWith('.glb') || cleanUrl.endsWith('.gltf');
-      if (!isVideo && !isModel) throw new Error('Format aset harus .MP4, .WEBM, .GLB, atau .GLTF.');
+      if (!isVideo && !isModel) throw new Error('Format aset harus .MP4, .WEBM, .GIF, .GLB, atau .GLTF.');
       await apiFetch('/api/admin/animations', {
         method: 'POST',
         body: JSON.stringify({
@@ -236,10 +236,10 @@ export const AdminVocabulariesPage: React.FC = () => {
             />
             <label className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-[#94A3B8] text-xs font-semibold text-[#334155] cursor-pointer hover:bg-[#F8FAFC]">
               <Upload className="w-4 h-4 text-[#1E88E5]" />
-              <span>Unggah Model .GLB/.GLTF atau Video .MP4</span>
+              <span>Unggah Model .GLB/.GLTF, Video .MP4, atau GIF</span>
               <input
                 type="file"
-                accept=".glb,.gltf,.mp4,.webm"
+                accept=".glb,.gltf,.mp4,.webm,.gif"
                 onChange={handleFileUpload}
                 className="hidden"
               />
