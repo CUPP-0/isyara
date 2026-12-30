@@ -33,12 +33,12 @@ export const PublicHeader: React.FC = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         <Link
           to="/"
-          className={`font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 ${transparentAtTop ? "text-white drop-shadow-sm" : "text-[#1E88E5]"}`}
+          className={`font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 ${transparentAtTop ? "text-[#1E88E5]" : "text-[#1E88E5]"}`}
         >
           ISYARA
         </Link>
 
-        <nav className={`hidden md:flex items-center gap-6 text-sm font-semibold ${transparentAtTop ? "text-white drop-shadow-sm" : "text-[#334155]"}`}>
+        <nav className={`hidden md:flex items-center gap-6 text-sm font-semibold ${transparentAtTop ? "text-[#1E88E5]" : "text-[#334155]"}`}>
           {navLinks.map((item) => {
             const isActive = location.pathname === item.to;
             return item.to.startsWith('/#') ? (
@@ -81,7 +81,7 @@ export const PublicHeader: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className={`md:hidden p-2 rounded-xl border ${transparentAtTop ? "border-white/40 text-white" : "border-[#DCE8F8] text-[#0F2342]"}`}
+            className={`md:hidden p-2 rounded-xl border ${transparentAtTop ? "border-[#1E88E5]/30 text-[#1E88E5]" : "border-[#DCE8F8] text-[#0F2342]"}`}
             aria-label="Buka menu navigasi"
           >
             {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
