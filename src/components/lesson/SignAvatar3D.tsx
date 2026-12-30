@@ -279,11 +279,13 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
     phaseRef.current = 0;
   }, [gesturePreset]);
 
+  const hasUploaded3DModel = Boolean(assetUrl) && /\\.(glb|gltf)(?:$|\\?)/i.test(assetUrl || '');
   const hasValidDemonstration =
     Boolean(isValidated) && Boolean(gesturePreset) && gesturePreset !== 'unvalidated';
+  const canRender3D = hasUploaded3DModel || hasValidDemonstration;
 
   useEffect(() => {
-    if (!hasValidDemonstration || viewMode !== '3d') return;
+    if (!canRender3D || viewMode !== '3d') return;
     const container = mountRef.current;
     if (!container) return;
 
@@ -535,7 +537,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
         mixer.update(dt * speedRef.current);
       }
 
-      const pose = computeValidatedPose(gesturePreset || 'halo', phaseRef.current);
+      const pose = hasValidDemonstration ? computeValidatedPose(gesturePreset || 'halo', phaseRef.current) : NEUTRAL_POSE;
       const damp = 10;
 
       rightArm.shoulder.rotation.x = THREE.MathUtils.damp(rightArm.shoulder.rotation.x, pose.rShoulderX, damp, dt);
@@ -599,9 +601,9 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [hasValidDemonstration, gesturePreset, assetUrl, viewMode, height]);
+  }, [canRender3D, hasValidDemonstration, gesturePreset, assetUrl, viewMode, height]);
 
-  if (!hasValidDemonstration && !(videoUrl && viewMode === 'video')) {
+  if (!canRender3D && !(videoUrl && viewMode === 'video')) {
     return (
       <div
         style={{ minHeight: `${height}px` }}
@@ -639,7 +641,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
             </>
           )}
         </div>
-        {videoUrl && hasValidDemonstration && (
+        {videoUrl && canRender3D && (
           <button
             type="button"
             onClick={() => setViewMode((v) => (v === '3d' ? 'video' : '3d'))}
