@@ -1372,6 +1372,7 @@ app.post('/api/admin/upload', requireAdmin, async (req, res) => {
       '.gltf',
       '.mp4',
       '.webm',
+      '.gif',
       '.jpg',
       '.jpeg',
       '.png',
@@ -1384,7 +1385,7 @@ app.post('/api/admin/upload', requireAdmin, async (req, res) => {
     if (!allowedExts.has(ext)) {
       return res.status(400).json({
         error:
-          'Tipe file tidak diizinkan. Gunakan .glb, .gltf, .mp4, .webm, .jpg, .png, .webp, .mp3, .wav, atau .ogg.',
+          'Tipe file tidak diizinkan. Gunakan .glb, .gltf, .mp4, .webm, .gif, .jpg, .png, .webp, .mp3, .wav, atau .ogg.',
       });
     }
 
