@@ -279,6 +279,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
     phaseRef.current = 0;
   }, [gesturePreset]);
 
+  const isGif = Boolean(videoUrl) && /\.gif(?:$|\?)/i.test(videoUrl || '');
   const hasUploaded3DModel = Boolean(assetUrl) && /\.(glb|gltf)(?:$|\?)/i.test(assetUrl || '');
   const hasValidDemonstration =
     Boolean(isValidated) && Boolean(gesturePreset) && gesturePreset !== 'unvalidated';
@@ -656,18 +657,26 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
       {/* Stage */}
       {viewMode === 'video' && videoUrl ? (
         <div style={{ height: `${height}px` }} className="w-full bg-[#0F2342] flex items-center justify-center">
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            autoPlay
-            muted
-            loop
-            playsInline
-            controls={false}
-            disablePictureInPicture
-            preload="auto"
-            className="h-full w-full object-contain pointer-events-none"
-          />
+          {isGif ? (
+            <img
+              src={videoUrl}
+              alt={`Demonstrasi BISINDO ${word || ''}`}
+              className="h-full w-full object-contain pointer-events-none"
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              src={videoUrl}
+              autoPlay
+              muted
+              loop
+              playsInline
+              controls={false}
+              disablePictureInPicture
+              preload="auto"
+              className="h-full w-full object-contain pointer-events-none"
+            />
+          )}
         </div>
       ) : (
         <div
@@ -678,7 +687,7 @@ export const SignAvatar3D: React.FC<SignAvatar3DProps> = ({
         />
       )}
 
-      {viewMode === 'video' && videoUrl && (
+      {viewMode === 'video' && videoUrl && !isGif && (
         <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white border-t border-[#E2ECF9]">
           <span className="mr-1 text-xs font-semibold text-[#475569]">Kecepatan</span>
           <div className="flex items-center gap-1 bg-[#F1F6FE] p-1 rounded-xl">
