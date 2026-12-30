@@ -166,9 +166,13 @@ export async function completeLessonTransaction(params: {
     const practiceDailyRef = `lesson_practice:${userId}:${lessonId}:${today}`;
 
     if (!existingProgress || !existingProgress.xpAwarded) {
-      const insertedTxResult = await tx
-        .insert(xpTransactions)
-        .values({
+      const existingFirstTx = await tx
+        .select({ id: xpTransactions.id })
+        .from(xpTransactions)
+        .where(eq(xpTransactions.referenceKey, firstTimeRef));
+
+      if (existingFirstTx.length === 0) {
+        await tx.insert(xpTransactions).values({
           userId,
           amount: lesson.xpReward,
           transactionType: 'earn',
@@ -176,17 +180,18 @@ export async function completeLessonTransaction(params: {
           description: `Menyelesaikan pelajaran "${lesson.title}"`,
           referenceId: String(lessonId),
           referenceKey: firstTimeRef,
-        })
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-
-      if ((insertedTxResult as any).affectedRows > 0) {
+        });
         earnedLessonXp = lesson.xpReward;
       }
     } else {
       const practiceBonus = 5;
-      const insertedPracticeResult = await tx
-        .insert(xpTransactions)
-        .values({
+      const existingPracticeTx = await tx
+        .select({ id: xpTransactions.id })
+        .from(xpTransactions)
+        .where(eq(xpTransactions.referenceKey, practiceDailyRef));
+
+      if (existingPracticeTx.length === 0) {
+        await tx.insert(xpTransactions).values({
           userId,
           amount: practiceBonus,
           transactionType: 'earn',
@@ -194,10 +199,7 @@ export async function completeLessonTransaction(params: {
           description: `Latihan harian "${lesson.title}"`,
           referenceId: String(lessonId),
           referenceKey: practiceDailyRef,
-        })
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-
-      if ((insertedPracticeResult as any).affectedRows > 0) {
+        });
         earnedLessonXp = practiceBonus;
       }
     }
@@ -300,9 +302,12 @@ export async function completeLessonTransaction(params: {
 
       if (isNowCompleted && !um.xpClaimed) {
         const missionRef = `mission:${userId}:${mission.id}:${today}`;
-        const mTxResult = await tx
-          .insert(xpTransactions)
-          .values({
+        const existingMissionTx = await tx
+          .select({ id: xpTransactions.id })
+          .from(xpTransactions)
+          .where(eq(xpTransactions.referenceKey, missionRef));
+        if (existingMissionTx.length === 0) {
+          await tx.insert(xpTransactions).values({
             userId,
             amount: mission.xpBonus,
             transactionType: 'earn',
@@ -310,9 +315,7 @@ export async function completeLessonTransaction(params: {
             description: `Misi Harian: ${mission.title}`,
             referenceId: String(mission.id),
             referenceKey: missionRef,
-          })
-          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-        if ((mTxResult as any).affectedRows > 0) {
+          });
           bonusXpTotal += mission.xpBonus;
           nextTodayXp += mission.xpBonus;
           xpClaimed = true;
@@ -395,9 +398,12 @@ export async function completeLessonTransaction(params: {
 
         if ((insertedAchResult as any).affectedRows > 0) {
           const achRef = `achievement:${userId}:${ach.id}`;
-          const achTxResult = await tx
-            .insert(xpTransactions)
-            .values({
+          const existingAchievementTx = await tx
+            .select({ id: xpTransactions.id })
+            .from(xpTransactions)
+            .where(eq(xpTransactions.referenceKey, achRef));
+          if (existingAchievementTx.length === 0) {
+            await tx.insert(xpTransactions).values({
               userId,
               amount: ach.xpBonus,
               transactionType: 'earn',
@@ -405,9 +411,7 @@ export async function completeLessonTransaction(params: {
               description: `Pencapaian terbuka: ${ach.title}`,
               referenceId: String(ach.id),
               referenceKey: achRef,
-            })
-            .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-          if ((achTxResult as any).affectedRows > 0) {
+            });
             bonusXpTotal += ach.xpBonus;
             nextTodayXp += ach.xpBonus;
           }
